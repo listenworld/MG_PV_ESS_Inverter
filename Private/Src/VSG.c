@@ -6,9 +6,9 @@ void VSG_Init(VSG_t *vsg,float Ts)
     vsg->Sync_finish_flag = 0;
 
     /*VSG有功环初始化*/
-    VSG_P_F_Init(&vsg->pf,50.0f,5.0f,0.1f,2*PI*50,50,Ts);
+    VSG_P_F_Init(&vsg->pf,5.0f,0.1f,2*PI*50,50,Ts);
     /*VSG无功环初始化*/
-    VSG_Q_V_Init(&vsg->qv,24,0,5,3,Ts);
+    VSG_Q_V_Init(&vsg->qv,24,5,3,Ts);
 
     /*VSG的PLL预同步初始化*/
     VSG_PLL_Sync_Init(&vsg->pll_sync,1.0f,0.1f,10,Ts);
@@ -23,9 +23,8 @@ void VSG_Init(VSG_t *vsg,float Ts)
     VSG_VRL_V_Init(&vsg->v,1.0f,0.002f,Ts);
 }
 
-void VSG_P_F_Init(VSG_P_F_t *pf,float Pref,float Dp, float J, float wn, float Kf,float Ts)
+void VSG_P_F_Init(VSG_P_F_t *pf,float Dp, float J, float wn, float Kf,float Ts)
 {
-    pf->Pref = Pref;
     pf->Dp = Dp;
     pf->J = J;
     pf->wn = wn;
@@ -46,9 +45,9 @@ void VSG_P_F_Init(VSG_P_F_t *pf,float Pref,float Dp, float J, float wn, float Kf
 
 }
 
-float VSG_P_F_Updata(VSG_t *vsg ,float Pe,float sync_w)
+float VSG_P_F_Updata(VSG_t *vsg ,float Pref,float Pe,float sync_w)
 {
-    vsg->pf.E_1 = ((vsg->pf.wn - vsg->pf.w) * vsg->pf.Kf + vsg->pf.Pref - Pe) * vsg->pf.tau_n;
+    vsg->pf.E_1 = ((vsg->pf.wn - vsg->pf.w) * vsg->pf.Kf + Pref - Pe) * vsg->pf.tau_n;
 
     vsg->pf.Y_1 = vsg->pf.B * (vsg->pf.E_1 + vsg->pf.E_2) - vsg->pf.A * vsg->pf.Y_2;
 
@@ -65,26 +64,28 @@ float VSG_P_F_Updata(VSG_t *vsg ,float Pe,float sync_w)
     return vsg->pf.theta;
 }
 
-void VSG_Q_V_Init(VSG_Q_V_t *qv,float Uref,float Qref,float Kv, float K,float Ts)
+void VSG_Q_V_Init(VSG_Q_V_t *qv,float Uref,float Kv, float K,float Ts)
 {
     qv->Uref_rms = Uref;
-    qv->Qref = Qref;
     qv->Kv = Kv;
     qv->K = K;
     qv->E = 0.0f;
+    qv->E_Inte = 0.0f;  
     qv->Ts = Ts;
+
 
 }
 
-float VSG_Q_V_Updata(VSG_t *vsg ,float Qe,float Uo_rms)
+float VSG_Q_V_Updata(VSG_t *vsg ,float Qref,float Qe,float Uo_rms)
 {
-    float temp_1 = ((vsg->qv.Uref_rms - Uo_rms) * vsg->qv.Kv + vsg->qv.Qref - Qe) * vsg->qv.K;
+    float temp_1 = ((vsg->qv.Uref_rms - Uo_rms) * vsg->qv.Kv + Qref - Qe) * vsg->qv.K;
+    vsg->qv.E_Inte += temp_1 * vsg->qv.Ts;
 
-    vsg->qv.E += temp_1 * vsg->qv.Ts;
+    vsg->qv.E = vsg->qv.E_Inte;
 
-    if (vsg->qv.E >50)
+    if (vsg->qv.E >43)
     {
-        vsg->qv.E = 50;
+        vsg->qv.E = 43;
     }
     else if (vsg->qv.E < 0)
     {
@@ -156,7 +157,7 @@ void VSG_VRL_Init(VSG_VRL_t *vrl, float Rv, float Lv,float fo)
     vrl->wo = 2 * PI * fo;
 }
 
-float VSG_VRL_Update(VSG_VRL_t *vrl, SOGI *sogi, float Io)
+float VSG_VRL_Update(VSG_VRL_t *vrl, SOGI_t *sogi, float Io)
 {
     // 更新虚拟阻抗参数
     SOGI_Update(sogi, Io);
@@ -188,13 +189,13 @@ float VSG_VRL_V_Update(VSG_VRL_V_t *v,float Uref,float Uo)
     return v->Y;
 }
 
-float VSG_Update(VSG_t *vsg, float rms_UO, float P_meas, float Q_meas,float sync_w)
+float VSG_Update(VSG_t *vsg, float rms_UO,float Pref,float Qref, float P_meas, float Q_meas,float sync_w)
 {
 
     // 有功功率控制
-    VSG_P_F_Updata(vsg,P_meas,sync_w);
+    VSG_P_F_Updata(vsg,Pref,P_meas,sync_w);
     // 无功功率控制
-    VSG_Q_V_Updata(vsg,Q_meas,rms_UO);
+    VSG_Q_V_Updata(vsg,Qref,Q_meas,rms_UO);
     // 更新瞬时电动势参考值
     return vsg->qv.E * arm_sin_f32(vsg->pf.theta);
     

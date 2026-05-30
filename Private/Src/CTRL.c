@@ -2,28 +2,201 @@
 
 
 CCMRAM SENSOR_DATA sensor_data = {0};
-CCMRAM StateMachine_t state_machine = {STATE_Init};
+CCMRAM StateMachine_t state_machine = {STATE_INIT};
 CCMRAM Control_Param_t control_param = {0};	
 
+
+CCMRAM QPR_t qpr_v;
+CCMRAM PMR_t pmr_i;
+CCMRAM VSG_t vsg;	
+CCMRAM SOGI_PLL_t sogi_pll_UG;	
+CCMRAM RMS_t rms_UO;
+CCMRAM RMS_t rms_UG;	
+CCMRAM PQ_t pq;	
+
+
+CCMRAM PI_Position_t pi_bat_v;
+CCMRAM PI_Position_t pi_bat_i;
+CCMRAM PI_Position_t pi_mppt_v;
 
 
 void CTRL_Init(void)
 {
 	// 初始化状态机
+	state_machine.current_state = STATE_INIT;
 
 	// 初始化控制参数
 	control_param.BAT_V_set = 0.0f;
 	control_param.BAT_I_set = 3.0f;
-	control_param.PV_V_set = 0.0f;
-	control_param.PV_I_set = 0.0f;
-	control_param.BUS_V_set = 13.0f;	
+	control_param.BUS_V_set = 50.0f;
+	control_param.MPPT_V_set = 0.0f;		
+	control_param.MPPT_P = 0.0f;
+
+	control_param.Pref = 50.0f;
+	control_param.Qref = 0.0f;
 
 
-	PI_Position_Init(&pi_bat_v, 0.5f, 3.0f,0.00005f, 0.0f, 3.0f,0.0f, 3.0f);
+
+	/* 初始化逆变器控制参数 */
+
+  	VSG_Init(&vsg,0.00005f);
+  	QPR_Init(&qpr_v, 0.00969f, 0.00609f * 8692.55f, 0.00005f, 0.5f, 50.0f);
+  	PMR_Init(&pmr_i);
+
+	SOGI_PLL_Init(&sogi_pll_UG,50,1,0.00005f);
+  	RMS_Init(&rms_UO,400,0.000805664f * UO_coefficient,0);
+  	RMS_Init(&rms_UG,400,0.000805664f * UG_coefficient,0);
+  	PQ_Init(&pq,1,50,10,0.00005f);
+
+
+
+	/* 初始化电池控制参数 */
+	PI_Position_Init(&pi_bat_v, 1.0f, 1.0f,0.00005f, 0.0f, 5.0f,0.0f, 5.0f);
 	PI_Position_Init(&pi_bat_i, 0.0055f, 7.0f,0.00005f, 0.0f, 0.95f,0.05f, 0.95f);
+	
+	/* 初始化MPPT控制参数 */
+	PI_Position_Init(&pi_mppt_v, 0.1f, 0.1f,0.00005f, 0.0f, 0.95f,0.05f, 0.95f);
 
 
+}
 
+
+void task_main(void)
+{
+	switch(state_machine.current_state) 
+	{
+	case STATE_INIT:		//初始化阶段	
+	{
+		CTRL_Init();	//初始化控制参数	
+
+		HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TA1|HRTIM_OUTPUT_TA2); //关闭TIMER_A的波形输出	
+		HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TC1|HRTIM_OUTPUT_TC2); //关闭TIMER_C的波形输出			
+		HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TD1|HRTIM_OUTPUT_TD2); //关闭TIMER_D的波形输出			
+		HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TE1|HRTIM_OUTPUT_TE2); //关闭TIMER_E的波形输出				
+		
+		HAL_GPIO_WritePin(RELAY_GPIO_Port,RELAY_Pin,GPIO_PIN_RESET);//继电器关闭  	
+
+
+		state_machine.current_state=STATE_WAIT;			
+		break;	
+	}
+	case STATE_WAIT:		//等待稳定阶段	
+	{
+		static uint16_t delay_cnt = 0;
+		delay_cnt++;
+
+
+		if(delay_cnt>400) 
+		{
+			if(sensor_data.PV_V >10.0f && sensor_data.BAT_V >10.0f && state_machine.flag_t.start_flag == 1)//光伏电压达到启动阈值 and 电池电压达到启动阈值 and 开始标志位为1
+			{
+				HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TC1OEN | HRTIM_OENR_TC2OEN; //重新使能输出--光伏
+				HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TD1OEN | HRTIM_OENR_TD2OEN; //重新使能输出--电池
+				HRTIM1->sCommonRegs.ODISR &= ~(HRTIM_ODISR_TC1ODIS|HRTIM_ODISR_TC2ODIS); //清除输出禁止状态--光伏
+				HRTIM1->sCommonRegs.ODISR &= ~(HRTIM_ODISR_TD1ODIS|HRTIM_ODISR_TD2ODIS); //清除输出禁止状态--电池
+
+				delay_cnt = 0;
+
+
+				state_machine.current_state=STATE_START;
+			}
+			
+			state_machine.current_state=STATE_START;//------------------------------测试使用：需要删除------------------------------------
+
+		}		
+		break;		
+	}				
+	case STATE_START://启动阶段	
+	{
+		/* 执行MPPT和电池恒压控制任务 */
+
+
+		/* 判断母线电压是否稳定 */
+		static uint16_t Bus_V_cnt = 0;
+
+		if(sensor_data.BUS_V > 48 && sensor_data.BUS_V < 52)		//母线电压达到目标值
+		{
+			Bus_V_cnt++;
+		}
+		else
+		{
+			Bus_V_cnt = 0;
+		}
+	
+		if(Bus_V_cnt > 100 && sensor_data.UG > 20.0f && state_machine.flag_t.grid_flag == 1)	//母线电压稳定 and 网侧电压存在 and 并网标志位为1
+		{
+			Bus_V_cnt = 0;
+
+			HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TA1OEN | HRTIM_OENR_TA2OEN; //重新使能输出--逆变器
+			HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TE1OEN | HRTIM_OENR_TE2OEN; //重新使能输出--逆变器
+			HRTIM1->sCommonRegs.ODISR &= ~(HRTIM_ODISR_TA1ODIS|HRTIM_ODISR_TA2ODIS); //清除输出禁止状态--逆变器
+			HRTIM1->sCommonRegs.ODISR &= ~(HRTIM_ODISR_TE1ODIS|HRTIM_ODISR_TE2ODIS); //清除输出禁止状态--逆变器
+
+			state_machine.current_state=STATE_SYNC;
+		}
+		
+		if(sensor_data.UG > 20.0f)
+		{
+			HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TA1OEN | HRTIM_OENR_TA2OEN; //重新使能输出--逆变器//------------------------------测试使用：需要删除------------------------------------
+			HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TE1OEN | HRTIM_OENR_TE2OEN; //重新使能输出--逆变器//------------------------------测试使用：需要删除------------------------------------
+			HRTIM1->sCommonRegs.ODISR &= ~(HRTIM_ODISR_TA1ODIS|HRTIM_ODISR_TA2ODIS); //清除输出禁止状态--逆变器//------------------------------测试使用：需要删除------------------------------------
+			HRTIM1->sCommonRegs.ODISR &= ~(HRTIM_ODISR_TE1ODIS|HRTIM_ODISR_TE2ODIS); //清除输出禁止状态--逆变器//------------------------------测试使用：需要删除------------------------------------
+			state_machine.current_state=STATE_SYNC;//------------------------------测试使用：需要删除------------------------------------
+				
+		}
+
+
+		break;
+	}
+	case STATE_SYNC://同步并网阶段
+	{
+
+		/* 执行并网同步任务 */
+
+
+		/* 判断并网电压是否稳定 */
+		static uint16_t sync_f_cnt = 0;		//并网频率
+
+		if(sogi_pll_UG.f > 49 && sogi_pll_UG.f < 51)		//并网频率达到目标值
+		{
+			sync_f_cnt++;
+		}
+		else
+		{
+			sync_f_cnt = 0;
+		}
+	
+		if(sync_f_cnt > 6400)	//并网频率同步成功	
+		{
+			sync_f_cnt = 0;		
+
+			HAL_GPIO_WritePin(RELAY_GPIO_Port,RELAY_Pin,GPIO_PIN_SET);//继电器打开  		
+			state_machine.current_state=STATE_RUN;
+		}		
+
+
+		break;
+	}	
+	case STATE_RUN://正常运行阶段
+	{
+		/* 执行并网运行任务 */
+		break;
+	}
+	case STATE_FAULT://故障阶段
+	{	
+		//等待复位指令
+		if(state_machine.flag_t.fault_flag == 0)
+		{
+			state_machine.current_state = STATE_INIT;
+		}
+		break;
+
+	}	
+	default:
+	{
+		break;		
+	}
+	}
 
 }
 
@@ -38,21 +211,93 @@ void CTRL_Init(void)
 
 
 
-
-
-void MG_Loop(void)
+void Inverter_Sync_Loop_20kHz(void)
 {
 	// 逆变器循环
-	//处理ADC1的转换完成
-	ADC1_to_value(); 
+	// static uint16_t cnt = 0;
+	// cnt++;
+
+	// if(cnt >= 400)
+	// {
+	// 	cnt = 0;
+	// }
+	// float ref_U = 10.0f * arm_sin_f32(2.0f*PI*cnt/400.0f);	
+    PQ_Update(&pq,sensor_data.UO,sensor_data.IL);   //更新PQ值  
+
+	SOGI_PLL_Update(&sogi_pll_UG,sensor_data.UG);
+	SOGI_PLL_Frequency_Update(&sogi_pll_UG);
+	
+    RMS_Cal(&rms_UO, (int16_t)AD1_Buf[ADC1_UO]);
+    RMS_Cal(&rms_UG, (int16_t)AD1_Buf[ADC1_UG]);
+	
+	
+	
+	vsg.qv.Uref_rms = rms_UG.RMS_Value;
+	
+	
+	if(vsg.qv.Uref_rms >= 26)vsg.qv.Uref_rms =26;
+	else if(vsg.qv.Uref_rms <= 22)vsg.qv.Uref_rms = 22;
+	
+	vsg.pf.wn = sogi_pll_UG.w;
+    // 锁相环预同步模块
+    vsg.sync_w = VSG_PLL_Sync_Update(&vsg.pll_sync,pq.sogi_U.alpha,pq.sogi_U.beta,sogi_pll_UG.theta);
+
+	float ref_E = VSG_Update(&vsg,rms_UO.RMS_Value,control_param.Pref,control_param.Qref,pq.state.P,pq.state.Q,vsg.sync_w);	
+
+	float U_drop = VSG_VRL_Update(&vsg.vrl,&vsg.vrl.sogi,sensor_data.IL);
+
+	float ref_U = ref_E - U_drop;
+
+	float ref_I = QPR_Update(&qpr_v,ref_U - sensor_data.UO);
+	float out = PMR_Update(&pmr_i, ref_I, sensor_data.IL);
+
+	out = out / 24.0f * 17000 + 17000;
+
+    uint16_t ccr_val = (uint16_t)out;
+    ccr_val = (ccr_val > INVERTER_CCR_MAX) ? INVERTER_CCR_MAX : (ccr_val < INVERTER_CCR_MIN) ? INVERTER_CCR_MIN : ccr_val;
+    uint16_t ccr1 = HRTIM_INVERTER_ARR - ccr_val;
+    HRTIM1->sTimerxRegs[HRTIM_TIMERINDEX_TIMER_A].CMP1xR = ccr1;
+    HRTIM1->sTimerxRegs[HRTIM_TIMERINDEX_TIMER_E].CMP1xR = ccr_val;	
+
 
 }
 
-void Bat_Loop(void)
+void Inverter_Run_Loop_20kHz(void)
+{
+	// 逆变器循环
+    PQ_Update(&pq,sensor_data.UO,sensor_data.IL);   //更新PQ值  
+
+
+	SOGI_PLL_Update(&sogi_pll_UG,sensor_data.UG);
+	
+    RMS_Cal(&rms_UO, (int16_t)AD1_Buf[ADC1_UO]);
+    RMS_Cal(&rms_UG, (int16_t)AD1_Buf[ADC1_UG]);
+
+	vsg.pf.wn = sogi_pll_UG.w;
+
+	float ref_E = VSG_Update(&vsg,rms_UO.RMS_Value,control_param.Pref,control_param.Qref,pq.state.P,pq.state.Q,0);	
+
+	float U_drop = VSG_VRL_Update(&vsg.vrl,&vsg.vrl.sogi,sensor_data.IL);
+
+	float ref_U = ref_E - U_drop;
+
+	float ref_I = QPR_Update(&qpr_v,ref_U - sensor_data.UO);
+	float out = PMR_Update(&pmr_i, ref_I, sensor_data.IL);
+
+	out = out / 24.0f * 17000 + 17000;
+
+    uint16_t ccr_val = (uint16_t)out;
+    ccr_val = (ccr_val > INVERTER_CCR_MAX) ? INVERTER_CCR_MAX : (ccr_val < INVERTER_CCR_MIN) ? INVERTER_CCR_MIN : ccr_val;
+    uint16_t ccr1 = HRTIM_INVERTER_ARR - ccr_val;
+    HRTIM1->sTimerxRegs[HRTIM_TIMERINDEX_TIMER_A].CMP1xR = ccr1;
+    HRTIM1->sTimerxRegs[HRTIM_TIMERINDEX_TIMER_E].CMP1xR = ccr_val;	
+
+
+}
+
+void Bat_Loop_20kHz(void)
 {
 	// 电池循环
-	//处理ADC2的转换完成
-	ADC2_to_value();  
 
 	if(sensor_data.BAT_V > 8)
 	{
@@ -69,14 +314,85 @@ void Bat_Loop(void)
 
 }
 
-void MPPT_Loop(void)
+
+
+
+void MPPT_REF_Loop_2Hz(void)
+{
+	static float mppt_step = 0.1f;
+	static float mppt_old_v = 0.0f, mppt_old_i = 0.0f;
+	
+	if(sensor_data.PV_V > 8)
+	{
+		float delta_v = sensor_data.PV_V - mppt_old_v;
+		float delta_i = sensor_data.PV_I - mppt_old_i;
+
+		if(fabsf(delta_v) < 0.01f)
+		{
+			if(fabsf(delta_i) < 0.01f)
+			{
+				/* 不变 */
+			}
+			else
+			{
+				if(delta_i > 0.0f)
+				{
+					control_param.MPPT_V_set += mppt_step;
+				}
+				else
+				{
+					control_param.MPPT_V_set -= mppt_step;	
+				}
+			}
+		}
+		else
+		{
+			float num = delta_i * sensor_data.PV_V + sensor_data.PV_I * delta_v;
+			if((num > 0.0f && delta_v > 0.0f)||(num < 0.0f && delta_v < 0.0f))	
+			{
+				control_param.MPPT_V_set += mppt_step;
+			}
+			else
+			{
+				control_param.MPPT_V_set -= mppt_step;
+			}	
+		}		
+		mppt_old_v = sensor_data.PV_V;
+		mppt_old_i = sensor_data.PV_I;
+
+		if(control_param.MPPT_V_set > 22.0f)
+		{
+			control_param.MPPT_V_set = 22.0f;
+		}
+		else if(control_param.MPPT_V_set < 10.0f)
+		{
+			control_param.MPPT_V_set = 10.0f;	
+		}	
+	
+	}
+	
+}
+
+/**
+ * @brief MPPT（最大功率点跟踪）主循环函数
+ * 
+ * 该函数负责光伏系统的最大功率点跟踪控制，通过PI控制器调节光伏侧DC/DC变换器的占空比，
+ * 使光伏组件工作在最大功率点附近，最大化能量采集效率。
+ */
+void MPPT_Loop_20kHz(void)
 {
 	// MPPT循环
-	//处理ADC3的转换完成
-	ADC3_to_value();  
 
+	if(sensor_data.PV_V > 8)
+	{
 
+		float mppt_err_v = sensor_data.PV_V - control_param.MPPT_V_set;	
+		float mppt_output_v = PI_Position_Update(&pi_mppt_v, mppt_err_v);
 
+		mppt_output_v = mppt_output_v * 6800;
+		HRTIM1->sTimerxRegs[HRTIM_TIMERINDEX_TIMER_D].CMP1xR = (uint16_t)mppt_output_v;
+
+	}
 	
 
 }
@@ -100,26 +416,26 @@ void MPPT_Loop(void)
 void ADC1_to_value(void)
 {
 	// ADC1通道: 逆变器母线电压、电网电压、电感电流、输出电压
-	sensor_data.BUS_V = ((float)AD1_Buf[ADC1_BUS_V] - sensor_data.BUS_V_offest) * 0.000805664f * BUS_V_coefficient;  // 母线电压
-	sensor_data.UG = ((float)AD1_Buf[ADC1_UG] - sensor_data.UG_offest) * 0.000805664f * UG_coefficient;              // 电网电压
-	sensor_data.IL = ((float)AD1_Buf[ADC1_IL] - sensor_data.IL_offest) * 0.000805664f * IL_coefficient;              // 电感电流
-	sensor_data.UO = ((float)AD1_Buf[ADC1_UO] - sensor_data.UO_offest) * 0.000805664f * UO_coefficient;              // 输出电压
+	sensor_data.BUS_V = (float)((int16_t)AD1_Buf[ADC1_BUS_V]) * 0.000805664f * BUS_V_coefficient;  		// 母线电压
+	sensor_data.UG = 	(float)((int16_t)AD1_Buf[ADC1_UG]) * 0.000805664f * UG_coefficient;             // 电网电压
+	sensor_data.IL = 	(float)((int16_t)AD1_Buf[ADC1_IL]) * 0.000805664f * IL_coefficient;             // 电感电流
+	sensor_data.UO =   -(float)((int16_t)AD1_Buf[ADC1_UO]) * 0.000805664f * UO_coefficient;             // 输出电压
 
 }
 
 void ADC2_to_value(void)
 {
 	// ADC2通道: 电池电压、电池电流
-	sensor_data.BAT_V = (float)AD2_Buf[ADC2_BAT_V] * 0.000805664f * BAT_V_coefficient;  // 电池电压
-	sensor_data.BAT_I = -(float)((int16_t)AD2_Buf[ADC2_BAT_I]) * 0.000805664f * BAT_I_coefficient;  // 电池电流
+	sensor_data.BAT_V = (float)AD2_Buf[ADC2_BAT_V] * 0.000805664f * BAT_V_coefficient;  				// 电池电压
+	sensor_data.BAT_I = -(float)((int16_t)AD2_Buf[ADC2_BAT_I]) * 0.000805664f * BAT_I_coefficient;  	// 电池电流
 
 }
 
 void ADC3_to_value(void)
 {
 	// ADC3通道: 光伏电压、光伏电流
-	sensor_data.PV_V = (float)AD3_Buf[ADC3_PV_V] * 0.000805664f * PV_V_coefficient;      // 光伏电压
-	sensor_data.PV_I = (float)AD3_Buf[ADC3_PV_I] * 0.000805664f * PV_I_coefficient;      // 光伏电流
+	sensor_data.PV_V = (float)AD3_Buf[ADC3_PV_V] * 0.000805664f * PV_V_coefficient;  					// 光伏电压
+	sensor_data.PV_I = (float)AD3_Buf[ADC3_PV_I] * 0.000805664f * PV_I_coefficient;  					// 光伏电流	
 	
 }
 

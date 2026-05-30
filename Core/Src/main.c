@@ -43,8 +43,7 @@ uint16_t AD2_Buf[4];
 uint16_t AD3_Buf[2];
 
 
-PI_Position_t pi_bat_v;
-PI_Position_t pi_bat_i;
+
 
 float task_time = 0.0f;	// 任务执行时间，单位为微秒(μs)
 
@@ -121,8 +120,9 @@ int main(void)
   MX_DAC3_Init();
   /* USER CODE BEGIN 2 */
   	/*-----------------------------初始化风扇------------------------------*/
-	HAL_GPIO_WritePin(FAN_GPIO_Port,FAN_Pin,GPIO_PIN_SET);//风扇默认关闭  
-
+	HAL_GPIO_WritePin(FAN_GPIO_Port,FAN_Pin,GPIO_PIN_RESET);//风扇默认关闭  
+  	/*-----------------------------初始化继电器------------------------------*/
+	HAL_GPIO_WritePin(RELAY_GPIO_Port,RELAY_Pin,GPIO_PIN_RESET);//继电器默认关闭  	
   	/*-----------------------------初始化DWT------------------------------*/
   	DWT_Init();
   	/*-----------------------------初始化定时器-----------------------------*/
@@ -141,7 +141,7 @@ int main(void)
 	HAL_DAC_Start(&hdac1, DAC_CHANNEL_2); //开启DAC1通道2---comp2
 	HAL_DAC_Start(&hdac3, DAC_CHANNEL_1); //开启DAC3通道1---comp3
   	/*-----------------------------设置故障阈值-----------------------------*/
-	Set_Fault_Threshold(ADC1_BUS_V, 55.0f); 	//母线电压过压阈值---comp1
+	Set_Fault_Threshold(ADC1_BUS_V, 58.0f); 	//母线电压过压阈值---comp1
 	Set_Fault_Threshold(ADC1_IL, 8.0f);     	//电感电流过流阈值---comp3
 //	Set_Fault_Threshold(ADC2_BAT_I, 0.5f);   	//电池电流过流阈值---comp2
   
@@ -158,20 +158,21 @@ int main(void)
   	/*-----------------------------初始化HRTIM-----------------------------*/
 	HAL_HRTIM_WaveformCounterStart(&hhrtim1, HRTIM_TIMERID_TIMER_A|HRTIM_TIMERID_TIMER_C|HRTIM_TIMERID_TIMER_D|HRTIM_TIMERID_TIMER_E); //启动TIMER_A,C,D,E的计数器
 
-//	HAL_HRTIM_WaveformOutputStart(&hhrtim1, HRTIM_OUTPUT_TA1|HRTIM_OUTPUT_TA2); //开启TIMER_A的波形输出	
+	HAL_HRTIM_WaveformOutputStart(&hhrtim1, HRTIM_OUTPUT_TA1|HRTIM_OUTPUT_TA2); //开启TIMER_A的波形输出	
 	HAL_HRTIM_WaveformOutputStart(&hhrtim1, HRTIM_OUTPUT_TC1|HRTIM_OUTPUT_TC2); //开启TIMER_C的波形输出	
 	HAL_HRTIM_WaveformOutputStart(&hhrtim1, HRTIM_OUTPUT_TD1|HRTIM_OUTPUT_TD2); //开启TIMER_D的波形输出	
-//	HAL_HRTIM_WaveformOutputStart(&hhrtim1, HRTIM_OUTPUT_TE1|HRTIM_OUTPUT_TE2); //开启TIMER_E的波形输出	
+	HAL_HRTIM_WaveformOutputStart(&hhrtim1, HRTIM_OUTPUT_TE1|HRTIM_OUTPUT_TE2); //开启TIMER_E的波形输出	
 
   	__HAL_HRTIM_SETCOMPARE(&hhrtim1, HRTIM_TIMERINDEX_TIMER_A, HRTIM_COMPAREUNIT_1, 34000/5);
   	__HAL_HRTIM_SETCOMPARE(&hhrtim1, HRTIM_TIMERINDEX_TIMER_E, HRTIM_COMPAREUNIT_1, 34000/5);
   	__HAL_HRTIM_SETCOMPARE(&hhrtim1, HRTIM_TIMERINDEX_TIMER_C, HRTIM_COMPAREUNIT_1, 6800/2);
-  	__HAL_HRTIM_SETCOMPARE(&hhrtim1, HRTIM_TIMERINDEX_TIMER_D, HRTIM_COMPAREUNIT_1, 6800/2);
+  	__HAL_HRTIM_SETCOMPARE(&hhrtim1, HRTIM_TIMERINDEX_TIMER_D, HRTIM_COMPAREUNIT_1, 5000);
 
   	/*-----------------------------初始化控制算法-----------------------------*/
 	CTRL_Init();	
 
-
+	state_machine.flag_t.start_flag = 1;
+	state_machine.flag_t.grid_flag = 1;
 
   /* USER CODE END 2 */
 
@@ -179,24 +180,38 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-	Vofa_JustFloat_Send(
-		sensor_data.BUS_V,
-		sensor_data.UG,
-		sensor_data.IL,
-		sensor_data.UO,
-		sensor_data.BAT_V,
-		sensor_data.BAT_I,
-		sensor_data.PV_V,
-		task_time
-		// (float)AD1_Buf[ADC1_BUS_V],
-		// (float)AD1_Buf[ADC1_UG],
-		// (float)AD1_Buf[ADC1_IL],
-		// (float)AD1_Buf[ADC1_UO],
-		// (float)AD2_Buf[ADC2_BAT_V],
-		// (float)((int16_t)AD2_Buf[ADC2_BAT_I]),
-		// (float)AD3_Buf[ADC3_PV_V],
-		// (float)AD3_Buf[ADC3_PV_I]
-	);
+    task_main();	//主任务循环状态机
+
+
+
+    Vofa_JustFloat_Send(
+      sensor_data.BUS_V,
+      sensor_data.UO,
+      sensor_data.UG,
+      sensor_data.IL,
+	  pq.state.P,
+	  pq.state.Q,
+//      sensor_data.BAT_V,
+//      sensor_data.BAT_I,
+//      sensor_data.PV_V,
+    //   task_time
+//	  rms_UO.RMS_Value,
+//	  rms_UG.RMS_Value,
+      sogi_pll_UG.f
+      // sensor_data.PV_I,
+      // sensor_data.PV_I * sensor_data.PV_V
+      
+      
+      
+      // (float)AD1_Buf[ADC1_BUS_V],
+      // (float)((int16_t)AD1_Buf[ADC1_UO]),
+      // (float)((int16_t)AD1_Buf[ADC1_UG]),
+      // (float)((int16_t)AD1_Buf[ADC1_IL]),
+      // (float)AD2_Buf[ADC2_BAT_V],
+      // (float)((int16_t)AD2_Buf[ADC2_BAT_I]),
+      // (float)AD3_Buf[ADC3_PV_V],
+      // (float)AD3_Buf[ADC3_PV_I]
+    );
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -253,14 +268,27 @@ void SystemClock_Config(void)
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 {
 	if(htim->Instance==TIM6)		//1ms
-  {
-    static uint16_t cnt = 0;
-    if(++cnt > 500)
-    {
+  	{
+    	static uint16_t cnt_100ms = 0;
+    	static uint16_t cnt_500ms = 0;
+	  
+		if(++cnt_100ms >= 100)			//10Hz
+    	{
 
-      cnt = 0;
-    }
-  }
+    		cnt_100ms = 0;	
+    	}
+
+
+    	if(++cnt_500ms >= 500)			//2Hz
+    	{
+        if(state_machine.current_state == STATE_START || state_machine.current_state == STATE_SYNC || state_machine.current_state == STATE_RUN)
+        {
+          	MPPT_REF_Loop_2Hz();		//更新MPPT参考电压
+
+        }	
+    		cnt_500ms = 0;	
+    	}
+  	}
 
 }
 
@@ -268,29 +296,48 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)//ADC规则组 50us
 {
 	if (hadc == &hadc1)
 	{
-		MG_Loop();
- 
+		ADC1_to_value(); 
+
+		if(state_machine.current_state == STATE_SYNC)
+		{
+			task_time = DWT_time_test(Inverter_Sync_Loop_20kHz);
+			// Inverter_Sync_Loop_20kHz();
+		}	
+		else if(state_machine.current_state == STATE_RUN)
+		{
+			task_time = DWT_time_test(Inverter_Run_Loop_20kHz);
+			// Inverter_Run_Loop_20kHz();
+		}	
+ 		// task_time = DWT_time_test(Inverter_Sync_Loop_20kHz);
+		// Inverter_Loop_20kHz();	//逆变器循环
+
     
-		static uint32_t cnt1 = 0;
-		cnt1++;
 
 	}
 	else if (hadc == &hadc2)
 	{
-		task_time = DWT_time_test(Bat_Loop);
-		// Bat_Loop();
+		ADC2_to_value();  
+		if(state_machine.current_state == STATE_START || state_machine.current_state == STATE_SYNC || state_machine.current_state == STATE_RUN)
+		{
+			// task_time = DWT_time_test(Bat_Loop_20kHz);
+			Bat_Loop_20kHz();	//电池循环
+
+		}	
 
 
-		static uint32_t cnt2 = 0;
-		cnt2++;
 	}
 	else if (hadc == &hadc3)
 	{
-		MPPT_Loop();	
+		ADC3_to_value();  
+		if(state_machine.current_state == STATE_START || state_machine.current_state == STATE_SYNC || state_machine.current_state == STATE_RUN)
+		{
+			// task_time = DWT_time_test(MPPT_Loop_20kHz);
+			MPPT_Loop_20kHz();	//MPPT循环
 
 
-		static uint32_t cnt3 = 0;
-		cnt3++;	
+		}	
+
+
 	}
 }
 
@@ -298,9 +345,9 @@ void HAL_HRTIM_Fault1Callback(HRTIM_HandleTypeDef *hhrtim)//电池电流过流�
 {
   if (hhrtim == &hhrtim1) 
   {      
-	  static uint16_t a = 0;
+	state_machine.flag_t.fault_flag = 1;
+	HAL_GPIO_WritePin(RELAY_GPIO_Port,RELAY_Pin,GPIO_PIN_RESET);//继电器关闭  	
 
-	  a++;
 	state_machine.current_state=STATE_FAULT;
 
   }
@@ -310,8 +357,10 @@ void HAL_HRTIM_Fault4Callback(HRTIM_HandleTypeDef *hhrtim)//母线电压过压�
 {
   if (hhrtim == &hhrtim1) 
   {      
-	  
-   state_machine.current_state=STATE_FAULT;
+	state_machine.flag_t.fault_flag = 2;
+    HAL_GPIO_WritePin(RELAY_GPIO_Port,RELAY_Pin,GPIO_PIN_RESET);//继电器关闭  	
+    
+	state_machine.current_state=STATE_FAULT;
 
   }
 
@@ -320,8 +369,11 @@ void HAL_HRTIM_Fault4Callback(HRTIM_HandleTypeDef *hhrtim)//母线电压过压�
 void HAL_HRTIM_Fault5Callback(HRTIM_HandleTypeDef *hhrtim)//电感电流短路故障
 {
   if (hhrtim == &hhrtim1) 
-  {      
-   state_machine.current_state=STATE_FAULT;
+  {    
+	state_machine.flag_t.fault_flag = 3;
+    HAL_GPIO_WritePin(RELAY_GPIO_Port,RELAY_Pin,GPIO_PIN_RESET);//继电器关闭  	
+
+	state_machine.current_state=STATE_FAULT;
   }
 
 }

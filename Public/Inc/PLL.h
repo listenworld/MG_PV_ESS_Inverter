@@ -16,7 +16,7 @@ typedef struct
     float alpha;        //alhfa轴分量
     float beta;         //beta轴分量
 
-}SOGI;
+}SOGI_t;
 
 
 
@@ -44,7 +44,7 @@ typedef struct
     float err;          //当前误差
     float last_err;     //上次误差
     float delta_w;      //调节量
-}SOGI_PLL;
+}SOGI_PLL_t;
 
 typedef struct
 {
@@ -67,19 +67,19 @@ typedef struct
     float err;          //当前误差
     float last_err;     //上次误差
     float delta_w;      //调节量
-}SSRF_PLL;
+}SSRF_PLL_t;
 
 
-void SOGI_Init(SOGI *sogi,float fo,float k, float Ts);
-void SOGI_Update(SOGI *sogi,float input);
+void SOGI_Init(SOGI_t *sogi,float fo,float k, float Ts);
+void SOGI_Update(SOGI_t *sogi,float input);
 
-void SOGI_PLL_Init(SOGI_PLL *sogi_pll,float fo,float k, float Ts);
-void SOGI_PLL_Update(SOGI_PLL *sogi_pll,float input);
-void SOGI_PLL_Frequency_Update(SOGI_PLL *sogi_pll);
+void SOGI_PLL_Init(SOGI_PLL_t *sogi_pll,float fo,float k, float Ts);
+void SOGI_PLL_Update(SOGI_PLL_t *sogi_pll,float input);
+void SOGI_PLL_Frequency_Update(SOGI_PLL_t *sogi_pll);   
 
-void SSRF_PLL_Init(SSRF_PLL *ssrf_pll,float fo, float Ts);
-void SSRF_PLL_Update(SSRF_PLL *ssrf_pll,float a,float b,float c);
-void SSRF_PLL_Frequency_Update(SSRF_PLL *ssrf_pll);
+void SSRF_PLL_Init(SSRF_PLL_t *ssrf_pll,float fo, float Ts);
+void SSRF_PLL_Update(SSRF_PLL_t *ssrf_pll,float a,float b,float c);
+void SSRF_PLL_Frequency_Update(SSRF_PLL_t *ssrf_pll);   
 
 
 void Park_Transform(float alpha, float beta, float theta, float* d, float* q);

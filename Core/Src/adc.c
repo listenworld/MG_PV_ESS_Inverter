@@ -83,8 +83,10 @@ void MX_ADC1_Init(void)
   sConfig.Rank = ADC_REGULAR_RANK_1;
   sConfig.SamplingTime = ADC_SAMPLETIME_6CYCLES_5;
   sConfig.SingleDiff = ADC_SINGLE_ENDED;
-  sConfig.OffsetNumber = ADC_OFFSET_NONE;
-  sConfig.Offset = 0;
+  sConfig.OffsetNumber = ADC_OFFSET_1;
+  sConfig.Offset = 7;
+  sConfig.OffsetSign = ADC_OFFSET_SIGN_NEGATIVE;
+  sConfig.OffsetSaturation = ENABLE;
   if (HAL_ADC_ConfigChannel(&hadc1, &sConfig) != HAL_OK)
   {
     Error_Handler();
@@ -94,6 +96,9 @@ void MX_ADC1_Init(void)
   */
   sConfig.Channel = ADC_CHANNEL_7;
   sConfig.Rank = ADC_REGULAR_RANK_2;
+  sConfig.OffsetNumber = ADC_OFFSET_2;
+  sConfig.Offset = 2019;
+  sConfig.OffsetSaturation = DISABLE;
   if (HAL_ADC_ConfigChannel(&hadc1, &sConfig) != HAL_OK)
   {
     Error_Handler();
@@ -103,6 +108,8 @@ void MX_ADC1_Init(void)
   */
   sConfig.Channel = ADC_CHANNEL_6;
   sConfig.Rank = ADC_REGULAR_RANK_3;
+  sConfig.OffsetNumber = ADC_OFFSET_3;
+  sConfig.Offset = 2043;
   if (HAL_ADC_ConfigChannel(&hadc1, &sConfig) != HAL_OK)
   {
     Error_Handler();
@@ -112,6 +119,8 @@ void MX_ADC1_Init(void)
   */
   sConfig.Channel = ADC_CHANNEL_8;
   sConfig.Rank = ADC_REGULAR_RANK_4;
+  sConfig.OffsetNumber = ADC_OFFSET_4;
+  sConfig.Offset = 2040;
   if (HAL_ADC_ConfigChannel(&hadc1, &sConfig) != HAL_OK)
   {
     Error_Handler();
@@ -189,7 +198,7 @@ void MX_ADC2_Init(void)
   sConfig.Channel = ADC_CHANNEL_4;
   sConfig.Rank = ADC_REGULAR_RANK_3;
   sConfig.OffsetNumber = ADC_OFFSET_2;
-  sConfig.Offset = 2030;
+  sConfig.Offset = 2043;
   sConfig.OffsetSaturation = DISABLE;
   if (HAL_ADC_ConfigChannel(&hadc2, &sConfig) != HAL_OK)
   {
@@ -324,7 +333,7 @@ void HAL_ADC_MspInit(ADC_HandleTypeDef* adcHandle)
     PC2     ------> ADC1_IN8
     PA1     ------> ADC1_IN2
     */
-    GPIO_InitStruct.Pin = ADC_UG_Pin|ADC_IL_Pin|ADC_UO_Pin;
+    GPIO_InitStruct.Pin = ADC_UO_Pin|ADC_IL_Pin|ADC_UG_Pin;
     GPIO_InitStruct.Mode = GPIO_MODE_ANALOG;
     GPIO_InitStruct.Pull = GPIO_NOPULL;
     HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
@@ -498,7 +507,7 @@ void HAL_ADC_MspDeInit(ADC_HandleTypeDef* adcHandle)
     PC2     ------> ADC1_IN8
     PA1     ------> ADC1_IN2
     */
-    HAL_GPIO_DeInit(GPIOC, ADC_UG_Pin|ADC_IL_Pin|ADC_UO_Pin);
+    HAL_GPIO_DeInit(GPIOC, ADC_UO_Pin|ADC_IL_Pin|ADC_UG_Pin);
 
     HAL_GPIO_DeInit(ADC_BUS_V_GPIO_Port, ADC_BUS_V_Pin);
 

@@ -48,5 +48,7 @@ mg_pv_ess_inverter\ctrl.o: D:\Keil5 MDK\ARM\ARMCC\Bin\..\include\math.h
 mg_pv_ess_inverter\ctrl.o: D:\Keil5 MDK\ARM\ARMCC\Bin\..\include\float.h
 mg_pv_ess_inverter\ctrl.o: D:\Keil5 MDK\ARM\ARMCC\Bin\..\include\limits.h
 mg_pv_ess_inverter\ctrl.o: ../Public/Inc/PLL.h
-mg_pv_ess_inverter\ctrl.o: ../Public/Inc/SVPWM.h
 mg_pv_ess_inverter\ctrl.o: ../Public/Inc/PID.h
+mg_pv_ess_inverter\ctrl.o: ../Public/Inc/QPR.h
+mg_pv_ess_inverter\ctrl.o: ../Private/Inc/VSG.h
+mg_pv_ess_inverter\ctrl.o: ../Public/Inc/PQ.h

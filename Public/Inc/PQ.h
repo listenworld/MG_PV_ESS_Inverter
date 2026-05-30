@@ -19,8 +19,8 @@ typedef struct
 {
     PQ_State_t state;       //有功、无功、视在功率及功率因数
 
-    SOGI sogi_U;            //电压SOGI
-    SOGI sogi_I;            //电流SOGI
+    SOGI_t sogi_U;            //电压SOGI
+    SOGI_t sogi_I;            //电流SOGI    
 
     LPF_1st lpf_1st_P;      //有功低通滤波器
     LPF_1st lpf_1st_Q;      //无功低通滤波器

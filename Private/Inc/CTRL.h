@@ -5,21 +5,43 @@
 #include "Sample.h"
 #include "arm_math.h"
 #include "PLL.h"
-#include "SVPWM.h"
 #include "PID.h"
+#include "QPR.h"
+#include "VSG.h"
+#include "PQ.h"
+
+
 
 #define CCMRAM __attribute__((section("ccmram")))
 
 
-#define		BUS_V_coefficient		20.000f					//母线电压系数
-#define		UG_coefficient			1.000f					//UG系数
-#define		IL_coefficient			8.000f					//IL系数
-#define		UO_coefficient			1.000f					//UO系数
+#define		BUS_V_coefficient			20.000f										//母线电压系数
+#define		UG_coefficient				30.000f										//UG系数
+#define		IL_coefficient				8.000f										//IL系数
+#define		UO_coefficient				30.221f										//UO系数
 
-#define		BAT_V_coefficient		8.200f					//电池电压系数
-#define		BAT_I_coefficient		8.000f					//电池电流系数
-#define		PV_V_coefficient		8.200f					//光伏电压系数
-#define		PV_I_coefficient		8.000f					//光伏电流系数
+#define		BAT_V_coefficient			8.200f										//电池电压系数
+#define		BAT_I_coefficient			8.000f										//电池电流系数
+#define		PV_V_coefficient			8.200f										//光伏电压系数
+#define		PV_I_coefficient			8.000f										//光伏电流系数
+
+
+
+#define		HRTIM_INVERTER_ARR			34000.0f									//逆变器ARR值	
+#define		INVERTER_CCR_MAX			HRTIM_INVERTER_ARR * 0.95f					//逆变器CCR最大值
+#define		INVERTER_CCR_MIN			HRTIM_INVERTER_ARR * 0.05f					//逆变器CCR最小值
+
+
+#define		HRTIM_BAT_ARR				6800.0f										//电池ARR值		
+#define		BAT_CCR_MAX					HRTIM_BAT_ARR * 0.95f						//电池CCR最大值
+#define		BAT_CCR_MIN					HRTIM_BAT_ARR * 0.05f						//电池CCR最小值		
+
+#define		HRTIM_MPPT_ARR				6800.0f										//MPPT参考ARR值		
+#define		MPPT_CCR_MAX				HRTIM_MPPT_ARR * 0.95f						//MPPT参考CCR最大值
+#define		MPPT_CCR_MIN				HRTIM_MPPT_ARR * 0.05f						//MPPT参考CCR最小值
+
+
+
 
 
 
@@ -33,16 +55,15 @@ extern uint16_t AD1_Buf[];
 extern uint16_t AD2_Buf[];
 extern uint16_t AD3_Buf[];
 
-extern PI_Position_t pi_bat_v;
-extern PI_Position_t pi_bat_i;
+
 
 //ADC采样类型枚举
 typedef enum
 {
 	ADC1_BUS_V,
 	ADC1_IL,
-	ADC1_UG,
-	ADC1_UO
+	ADC1_UO,
+	ADC1_UG
 
 }ADC1_SAMPLE;
 
@@ -61,6 +82,20 @@ typedef enum
 	ADC3_PV_V	
 	
 }ADC3_SAMPLE;
+
+
+
+//故障类型枚举
+typedef enum
+{
+	OVP = 1,	//过压故障	
+	UVP = 2,	//欠压故障	
+	OCP = 3,	//过流故障	
+	SCP = 4,	//短路故障	
+	OTP = 5		//过温故障		
+}FAULT_TYPE;
+
+
 
 // 传感器数据结构体	
 typedef struct
@@ -83,11 +118,11 @@ typedef struct
 //状态机枚举
 typedef enum 
 {
-    STATE_Init = 0,         // 初始化阶段
-    STATE_Wait,          	// 等待命令阶段
-    STATE_Start,      		// 启动阶段
-	STATE_Grid_Sync,		// 电网同步阶段
-	STATE_Running,			// 正常运行阶段
+    STATE_INIT = 0,         // 初始化阶段	
+    STATE_WAIT,          	// 等待命令阶段
+    STATE_START,      		// 启动阶段
+	STATE_SYNC,				// 电网同步阶段
+	STATE_RUN,				// 正常运行阶段
 	STATE_FAULT				// 故障阶段
 }State_t;
 
@@ -101,7 +136,6 @@ typedef enum
 typedef struct
 {
 	uint8_t start_flag;					//开始标志位
-	uint8_t init_finish_flag;			//初始化完成标志位
 	uint8_t grid_flag;					//并网标志位
 	uint8_t fault_flag;					//故障标志位
 }Flag_t;
@@ -122,8 +156,11 @@ typedef struct
 // 控制参数结构体
 typedef struct
 {
+	float Pref,Qref;				//参考目标值
+
 	float BAT_V_set,BAT_I_set;		//电池电压电流目标值
-	float PV_V_set,PV_I_set;		//光伏电压电流目标值
+	float MPPT_V_set;				//MPPT电压目标值
+	float MPPT_P;					//MPPT功率值
 	float BUS_V_set;				//母线电压目标值
 }Control_Param_t;
 
@@ -133,12 +170,34 @@ extern SENSOR_DATA sensor_data;
 extern StateMachine_t state_machine;
 extern Control_Param_t control_param;
 
+extern QPR_t qpr_v;
+extern PMR_t pmr_i;
+extern VSG_t vsg;		
+extern SOGI_PLL_t sogi_pll_UG;			
+extern RMS_t rms_UO;
+extern RMS_t rms_UG;		
+extern PQ_t pq;			
+
+
+
+extern PI_Position_t pi_bat_v;
+extern PI_Position_t pi_bat_i;
+extern PI_Position_t pi_mppt_v;	
+
 void CTRL_Init(void);	//初始化控制算法
 
+void task_main(void);	//主任务循环状态机	
 
-void MG_Loop(void);	//逆逆变器循环	
-void Bat_Loop(void);	//电池循环	
-void MPPT_Loop(void);	//MPPT循环	
+void Inverter_Sync_Loop_20kHz(void);				//逆变器同步循环	
+void Inverter_Run_Loop_20kHz(void);					//逆变器运行循环
+
+
+
+void Bat_Loop_20kHz(void);			//电池循环	
+
+
+void MPPT_REF_Loop_2Hz(void);		//MPPT参考电压更新
+void MPPT_Loop_20kHz(void);			//MPPT循环	
 
 
 

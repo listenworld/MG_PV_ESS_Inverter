@@ -1,6 +1,6 @@
 #include "QPR.h"
 
-void QPR_Init(QPR *qpr,float Kp,float Kr,float Ts,float fc, float fo)
+void QPR_Init(QPR_t *qpr,float Kp,float Kr,float Ts,float fc, float fo) 
 {
     float temp = 0;
     
@@ -17,7 +17,7 @@ void QPR_Init(QPR *qpr,float Kp,float Kr,float Ts,float fc, float fo)
     qpr->B0 = (4 * qpr->Kr * qpr->wc * qpr->Ts) / temp;
 }
 
-float QPR_Update(QPR *qpr,float err)
+float QPR_Update(QPR_t *qpr,float err)
 {
 	qpr->E = err;
 	qpr->Y = qpr->B0 * (qpr->E - qpr->E_2) - qpr->A1 * qpr->Y_1 - qpr->A2 * qpr->Y_2;
@@ -33,7 +33,7 @@ float QPR_Update(QPR *qpr,float err)
 	return out;
 }
 
-void PMR_Init(PMR *pmr)
+void PMR_Init(PMR_t *pmr)   
 {
     QPR_Init(&pmr->fo,4.3128f,183.24f,0.00005f,0.5f, 50.0f);
     QPR_Init(&pmr->fo_3,0,120,0.00005f,0.5f, 150.0f);
@@ -43,7 +43,7 @@ void PMR_Init(PMR *pmr)
 
 }
 
-float PMR_Update(PMR *pmr,float ref,float feedback)
+float PMR_Update(PMR_t *pmr,float ref,float feedback)   
 {
 	float out_1 = QPR_Update(&pmr->fo,ref - feedback);
 	float out_3 = QPR_Update(&pmr->fo_3,0 - feedback);

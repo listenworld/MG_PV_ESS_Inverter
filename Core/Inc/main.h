@@ -57,12 +57,12 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
-#define ADC_UG_Pin GPIO_PIN_0
-#define ADC_UG_GPIO_Port GPIOC
+#define ADC_UO_Pin GPIO_PIN_0
+#define ADC_UO_GPIO_Port GPIOC
 #define ADC_IL_Pin GPIO_PIN_1
 #define ADC_IL_GPIO_Port GPIOC
-#define ADC_UO_Pin GPIO_PIN_2
-#define ADC_UO_GPIO_Port GPIOC
+#define ADC_UG_Pin GPIO_PIN_2
+#define ADC_UG_GPIO_Port GPIOC
 #define ADC_AC_TEMP_Pin GPIO_PIN_3
 #define ADC_AC_TEMP_GPIO_Port GPIOC
 #define ADC_DC_TEMP_Pin GPIO_PIN_0
@@ -77,6 +77,8 @@ void Error_Handler(void);
 #define ADC_PV_V_GPIO_Port GPIOB
 #define ADC_PV_I_Pin GPIO_PIN_1
 #define ADC_PV_I_GPIO_Port GPIOB
+#define RELAY_Pin GPIO_PIN_10
+#define RELAY_GPIO_Port GPIOC
 #define FAN_Pin GPIO_PIN_3
 #define FAN_GPIO_Port GPIOD
 #define KEY_Pin GPIO_PIN_0

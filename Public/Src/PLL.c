@@ -2,7 +2,7 @@
 
 
 //SOGI二阶广义积分器
-void SOGI_Init(SOGI *sogi,float fo,float k, float Ts)
+void SOGI_Init(SOGI_t *sogi,float fo,float k, float Ts)
 {
     sogi->k = k;
     sogi->wo = 2.0f * 3.141592f * fo;
@@ -15,7 +15,7 @@ void SOGI_Init(SOGI *sogi,float fo,float k, float Ts)
 
 }
 
-void SOGI_Update(SOGI *sogi,float input)
+void SOGI_Update(SOGI_t *sogi,float input)
 {
 	// alpha 超前 beta 90度
     sogi->alpha += ((input - sogi->alpha)* sogi->k - sogi->beta) * sogi->x;
@@ -24,7 +24,7 @@ void SOGI_Update(SOGI *sogi,float input)
 
 
 
-void SOGI_PLL_Init(SOGI_PLL *sogi_pll,float fo,float k, float Ts)
+void SOGI_PLL_Init(SOGI_PLL_t *sogi_pll,float fo,float k, float Ts)	
 {
 	//SOGI初始化
     sogi_pll->k = k;
@@ -53,7 +53,7 @@ void SOGI_PLL_Init(SOGI_PLL *sogi_pll,float fo,float k, float Ts)
 }
 
 
-void SOGI_PLL_Update(SOGI_PLL *sogi_pll,float input)
+void SOGI_PLL_Update(SOGI_PLL_t *sogi_pll,float input)	
 {
 	// alpha 超前 beta 90度
     sogi_pll->alpha += ((input - sogi_pll->alpha)* sogi_pll->k - sogi_pll->beta) * sogi_pll->x;
@@ -81,7 +81,7 @@ void SOGI_PLL_Update(SOGI_PLL *sogi_pll,float input)
     if(sogi_pll->theta > 6.283185307f)    sogi_pll->theta -=6.283185307f;
 }
 
-void SOGI_PLL_Frequency_Update(SOGI_PLL *sogi_pll)
+void SOGI_PLL_Frequency_Update(SOGI_PLL_t *sogi_pll)		
 {
 	//sogi->f = sogi->w/(2*PI);
 	sogi_pll->f = sogi_pll->w*0.159154945806786f;
@@ -89,7 +89,7 @@ void SOGI_PLL_Frequency_Update(SOGI_PLL *sogi_pll)
 
 
 
-void SSRF_PLL_Init(SSRF_PLL *ssrf_pll,float fo, float Ts)
+void SSRF_PLL_Init(SSRF_PLL_t *ssrf_pll,float fo, float Ts)	
 {
 	//SOGI初始化
     ssrf_pll->wo = 2.0f * 3.141592f * fo;
@@ -116,7 +116,7 @@ void SSRF_PLL_Init(SSRF_PLL *ssrf_pll,float fo, float Ts)
 }
 
 
-void SSRF_PLL_Update(SSRF_PLL *ssrf_pll,float a,float b,float c)
+void SSRF_PLL_Update(SSRF_PLL_t *ssrf_pll,float a,float b,float c)
 {
 	Clark_Transform(a,b,c,&ssrf_pll->alpha,&ssrf_pll->beta);
 
@@ -142,7 +142,7 @@ void SSRF_PLL_Update(SSRF_PLL *ssrf_pll,float a,float b,float c)
     if(ssrf_pll->theta > 6.283185307f)    ssrf_pll->theta -=6.283185307f;
 }
 
-void SSRF_PLL_Frequency_Update(SSRF_PLL *ssrf_pll)
+void SSRF_PLL_Frequency_Update(SSRF_PLL_t *ssrf_pll)			
 {
 	//sogi->f = sogi->w/(2*PI);
 	ssrf_pll->f = ssrf_pll->w*0.159154945806786f;
