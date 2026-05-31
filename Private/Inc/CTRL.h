@@ -27,7 +27,8 @@
 
 
 
-#define		HRTIM_INVERTER_ARR			34000.0f									//逆变器ARR值	
+#define		HRTIM_INVERTER_ARR			27200.0f									//逆变器ARR值	
+#define 	HRTIM_INVERTER_HALF_ARR		HRTIM_INVERTER_ARR * 0.5f					//逆变器ARR值的一半
 #define		INVERTER_CCR_MAX			HRTIM_INVERTER_ARR * 0.95f					//逆变器CCR最大值
 #define		INVERTER_CCR_MIN			HRTIM_INVERTER_ARR * 0.05f					//逆变器CCR最小值
 
@@ -41,8 +42,8 @@
 #define		MPPT_CCR_MIN				HRTIM_MPPT_ARR * 0.05f						//MPPT参考CCR最小值
 
 
-
-
+#define 	TABLE_SIZE 					100 										//温度表大小
+#define 	ADC_STEP					31											//ADC步长	
 
 
 
@@ -55,6 +56,7 @@ extern uint16_t AD1_Buf[];
 extern uint16_t AD2_Buf[];
 extern uint16_t AD3_Buf[];
 
+extern const float adc_to_temp_table[];
 
 
 //ADC采样类型枚举
@@ -207,6 +209,7 @@ void ADC3_to_value(void);
 
 
 void Set_Fault_Threshold(uint8_t type, float threshold);
+float adc_to_temperature(uint16_t adc);
 
 
 #endif

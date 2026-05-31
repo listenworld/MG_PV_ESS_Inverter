@@ -119,15 +119,15 @@ int main(void)
   MX_DAC1_Init();
   MX_DAC3_Init();
   /* USER CODE BEGIN 2 */
-  	/*-----------------------------初始化风扇------------------------------*/
+  /*-----------------------------初始化风扇------------------------------*/
 	HAL_GPIO_WritePin(FAN_GPIO_Port,FAN_Pin,GPIO_PIN_RESET);//风扇默认关闭  
-  	/*-----------------------------初始化继电器------------------------------*/
+  /*-----------------------------初始化继电器------------------------------*/
 	HAL_GPIO_WritePin(RELAY_GPIO_Port,RELAY_Pin,GPIO_PIN_RESET);//继电器默认关闭  	
-  	/*-----------------------------初始化DWT------------------------------*/
-  	DWT_Init();
-  	/*-----------------------------初始化定时器-----------------------------*/
+  /*-----------------------------初始化DWT------------------------------*/
+  DWT_Init();
+  /*-----------------------------初始化定时器-----------------------------*/
 	HAL_TIM_Base_Start_IT(&htim6);
-  	/*-----------------------------初始化ADC-------------------------------*/
+  /*-----------------------------初始化ADC-------------------------------*/
 	HAL_ADCEx_Calibration_Start(&hadc1,ADC_SINGLE_ENDED);		//ADC1校准
 	HAL_ADC_Start_DMA(&hadc1,(uint32_t*)AD1_Buf,4);				//开启ADC1的DMA模式	
 
@@ -136,39 +136,34 @@ int main(void)
 
 	HAL_ADCEx_Calibration_Start(&hadc3,ADC_SINGLE_ENDED);		//ADC3校准
 	HAL_ADC_Start_DMA(&hadc3,(uint32_t*)AD3_Buf,2);				//开启ADC3的DMA模式	
-  	/*-----------------------------初始化DAC-------------------------------*/
+  /*-----------------------------初始化DAC-------------------------------*/
 	HAL_DAC_Start(&hdac1, DAC_CHANNEL_1); //开启DAC1通道1---comp1
 	HAL_DAC_Start(&hdac1, DAC_CHANNEL_2); //开启DAC1通道2---comp2
 	HAL_DAC_Start(&hdac3, DAC_CHANNEL_1); //开启DAC3通道1---comp3
-  	/*-----------------------------设置故障阈值-----------------------------*/
+  /*-----------------------------设置故障阈值-----------------------------*/
 	Set_Fault_Threshold(ADC1_BUS_V, 58.0f); 	//母线电压过压阈值---comp1
 	Set_Fault_Threshold(ADC1_IL, 8.0f);     	//电感电流过流阈值---comp3
 //	Set_Fault_Threshold(ADC2_BAT_I, 0.5f);   	//电池电流过流阈值---comp2
   
-  	/*-----------------------------初始化比较器-----------------------------*/
+  /*-----------------------------初始化比较器-----------------------------*/
 	HAL_COMP_Start(&hcomp1); //启动比较器1---flt4
 //	HAL_COMP_Start(&hcomp2); //启动比较器2---flt1
 	HAL_COMP_Start(&hcomp3); //启动比较器3---flt5
   
-  	/*-----------------------------初始化故障中断-----------------------------*/
+  /*-----------------------------初始化故障中断-----------------------------*/
 //	__HAL_HRTIM_ENABLE_IT(&hhrtim1, HRTIM_IT_FLT1); //使能故障1中断
 	__HAL_HRTIM_ENABLE_IT(&hhrtim1, HRTIM_IT_FLT4); //使能故障4中断
 	__HAL_HRTIM_ENABLE_IT(&hhrtim1, HRTIM_IT_FLT5); //使能故障5中断
   
-  	/*-----------------------------初始化HRTIM-----------------------------*/
+  /*-----------------------------初始化HRTIM-----------------------------*/
 	HAL_HRTIM_WaveformCounterStart(&hhrtim1, HRTIM_TIMERID_TIMER_A|HRTIM_TIMERID_TIMER_C|HRTIM_TIMERID_TIMER_D|HRTIM_TIMERID_TIMER_E); //启动TIMER_A,C,D,E的计数器
 
-	HAL_HRTIM_WaveformOutputStart(&hhrtim1, HRTIM_OUTPUT_TA1|HRTIM_OUTPUT_TA2); //开启TIMER_A的波形输出	
-	HAL_HRTIM_WaveformOutputStart(&hhrtim1, HRTIM_OUTPUT_TC1|HRTIM_OUTPUT_TC2); //开启TIMER_C的波形输出	
-	HAL_HRTIM_WaveformOutputStart(&hhrtim1, HRTIM_OUTPUT_TD1|HRTIM_OUTPUT_TD2); //开启TIMER_D的波形输出	
-	HAL_HRTIM_WaveformOutputStart(&hhrtim1, HRTIM_OUTPUT_TE1|HRTIM_OUTPUT_TE2); //开启TIMER_E的波形输出	
+	HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TA1|HRTIM_OUTPUT_TA2); //关闭TIMER_A的波形输出	
+	HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TC1|HRTIM_OUTPUT_TC2); //关闭TIMER_C的波形输出	
+	HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TD1|HRTIM_OUTPUT_TD2); //关闭TIMER_D的波形输出	
+	HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TE1|HRTIM_OUTPUT_TE2); //关闭TIMER_E的波形输出	
 
-  	__HAL_HRTIM_SETCOMPARE(&hhrtim1, HRTIM_TIMERINDEX_TIMER_A, HRTIM_COMPAREUNIT_1, 34000/5);
-  	__HAL_HRTIM_SETCOMPARE(&hhrtim1, HRTIM_TIMERINDEX_TIMER_E, HRTIM_COMPAREUNIT_1, 34000/5);
-  	__HAL_HRTIM_SETCOMPARE(&hhrtim1, HRTIM_TIMERINDEX_TIMER_C, HRTIM_COMPAREUNIT_1, 6800/2);
-  	__HAL_HRTIM_SETCOMPARE(&hhrtim1, HRTIM_TIMERINDEX_TIMER_D, HRTIM_COMPAREUNIT_1, 5000);
-
-  	/*-----------------------------初始化控制算法-----------------------------*/
+  /*-----------------------------初始化控制算法-----------------------------*/
 	CTRL_Init();	
 
 	state_machine.flag_t.start_flag = 1;
@@ -187,18 +182,18 @@ int main(void)
     Vofa_JustFloat_Send(
       sensor_data.BUS_V,
       sensor_data.UO,
-      sensor_data.UG,
-      sensor_data.IL,
-	  pq.state.P,
-	  pq.state.Q,
-//      sensor_data.BAT_V,
-//      sensor_data.BAT_I,
-//      sensor_data.PV_V,
-    //   task_time
+      // sensor_data.UG,
+      // sensor_data.IL,
+      sensor_data.DC_TEMP,
+      sensor_data.AC_TEMP,
+      sensor_data.BAT_V,
+      sensor_data.BAT_I,
+      sensor_data.PV_V,
+      sensor_data.PV_I
+//       task_time
 //	  rms_UO.RMS_Value,
 //	  rms_UG.RMS_Value,
-      sogi_pll_UG.f
-      // sensor_data.PV_I,
+      // sogi_pll_UG.f
       // sensor_data.PV_I * sensor_data.PV_V
       
       
@@ -274,13 +269,16 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 	  
 		if(++cnt_100ms >= 100)			//10Hz
     	{
-
+        sensor_data.DC_TEMP = adc_to_temperature(AD2_Buf[ADC2_DC_TEMP]);
+        sensor_data.AC_TEMP = adc_to_temperature(AD2_Buf[ADC2_AC_TEMP]);
     		cnt_100ms = 0;	
     	}
 
 
     	if(++cnt_500ms >= 500)			//2Hz
     	{
+
+
         if(state_machine.current_state == STATE_START || state_machine.current_state == STATE_SYNC || state_machine.current_state == STATE_RUN)
         {
           	MPPT_REF_Loop_2Hz();		//更新MPPT参考电压
@@ -298,6 +296,7 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)//ADC规则组 50us
 	{
 		ADC1_to_value(); 
 
+
 		if(state_machine.current_state == STATE_SYNC)
 		{
 			task_time = DWT_time_test(Inverter_Sync_Loop_20kHz);
@@ -307,11 +306,7 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)//ADC规则组 50us
 		{
 			task_time = DWT_time_test(Inverter_Run_Loop_20kHz);
 			// Inverter_Run_Loop_20kHz();
-		}	
- 		// task_time = DWT_time_test(Inverter_Sync_Loop_20kHz);
-		// Inverter_Loop_20kHz();	//逆变器循环
-
-    
+		}	   
 
 	}
 	else if (hadc == &hadc2)
@@ -345,10 +340,10 @@ void HAL_HRTIM_Fault1Callback(HRTIM_HandleTypeDef *hhrtim)//电池电流过流�
 {
   if (hhrtim == &hhrtim1) 
   {      
-	state_machine.flag_t.fault_flag = 1;
-	HAL_GPIO_WritePin(RELAY_GPIO_Port,RELAY_Pin,GPIO_PIN_RESET);//继电器关闭  	
+	  state_machine.flag_t.fault_flag = 1;
+	  HAL_GPIO_WritePin(RELAY_GPIO_Port,RELAY_Pin,GPIO_PIN_RESET);//继电器关闭  	
 
-	state_machine.current_state=STATE_FAULT;
+	  state_machine.current_state=STATE_FAULT;
 
   }
 
@@ -357,10 +352,10 @@ void HAL_HRTIM_Fault4Callback(HRTIM_HandleTypeDef *hhrtim)//母线电压过压�
 {
   if (hhrtim == &hhrtim1) 
   {      
-	state_machine.flag_t.fault_flag = 2;
+	  state_machine.flag_t.fault_flag = 2;
     HAL_GPIO_WritePin(RELAY_GPIO_Port,RELAY_Pin,GPIO_PIN_RESET);//继电器关闭  	
     
-	state_machine.current_state=STATE_FAULT;
+	  state_machine.current_state=STATE_FAULT;
 
   }
 
@@ -370,10 +365,10 @@ void HAL_HRTIM_Fault5Callback(HRTIM_HandleTypeDef *hhrtim)//电感电流短路�
 {
   if (hhrtim == &hhrtim1) 
   {    
-	state_machine.flag_t.fault_flag = 3;
+	  state_machine.flag_t.fault_flag = 3;
     HAL_GPIO_WritePin(RELAY_GPIO_Port,RELAY_Pin,GPIO_PIN_RESET);//继电器关闭  	
 
-	state_machine.current_state=STATE_FAULT;
+	  state_machine.current_state=STATE_FAULT;
   }
 
 }

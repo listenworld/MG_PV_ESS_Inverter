@@ -20,6 +20,9 @@ CCMRAM PI_Position_t pi_bat_i;
 CCMRAM PI_Position_t pi_mppt_v;
 
 
+
+
+
 void CTRL_Init(void)
 {
 	// 初始化状态机
@@ -88,7 +91,8 @@ void task_main(void)
 
 		if(delay_cnt>400) 
 		{
-			if(sensor_data.PV_V >10.0f && sensor_data.BAT_V >10.0f && state_machine.flag_t.start_flag == 1)//光伏电压达到启动阈值 and 电池电压达到启动阈值 and 开始标志位为1
+			// if(sensor_data.PV_V >10.0f && sensor_data.BAT_V >10.0f && state_machine.flag_t.start_flag == 1)//光伏电压达到启动阈值 and 电池电压达到启动阈值 and 开始标志位为1
+			if(sensor_data.BAT_V >10.0f && state_machine.flag_t.start_flag == 1)//光伏电压达到启动阈值 and 电池电压达到启动阈值 and 开始标志位为1  //------------------------------测试使用：需要删除------------------------------------
 			{
 				HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TC1OEN | HRTIM_OENR_TC2OEN; //重新使能输出--光伏
 				HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TD1OEN | HRTIM_OENR_TD2OEN; //重新使能输出--电池
@@ -101,7 +105,7 @@ void task_main(void)
 				state_machine.current_state=STATE_START;
 			}
 			
-			state_machine.current_state=STATE_START;//------------------------------测试使用：需要删除------------------------------------
+			// state_machine.current_state=STATE_START;//------------------------------测试使用：需要删除------------------------------------
 
 		}		
 		break;		
@@ -123,27 +127,27 @@ void task_main(void)
 			Bus_V_cnt = 0;
 		}
 	
-		if(Bus_V_cnt > 100 && sensor_data.UG > 20.0f && state_machine.flag_t.grid_flag == 1)	//母线电压稳定 and 网侧电压存在 and 并网标志位为1
+		if(Bus_V_cnt > 1600 && sensor_data.UG > 20.0f && state_machine.flag_t.grid_flag == 1)	//母线电压稳定 and 网侧电压存在 and 并网标志位为1
 		{
 			Bus_V_cnt = 0;
 
-			HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TA1OEN | HRTIM_OENR_TA2OEN; //重新使能输出--逆变器
-			HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TE1OEN | HRTIM_OENR_TE2OEN; //重新使能输出--逆变器
+			HRTIM1->sCommonRegs.OENR |= HRTIM_OENR_TA1OEN | HRTIM_OENR_TA2OEN; //重新使能输出--逆变器
+			HRTIM1->sCommonRegs.OENR |= HRTIM_OENR_TE1OEN | HRTIM_OENR_TE2OEN; //重新使能输出--逆变器
 			HRTIM1->sCommonRegs.ODISR &= ~(HRTIM_ODISR_TA1ODIS|HRTIM_ODISR_TA2ODIS); //清除输出禁止状态--逆变器
 			HRTIM1->sCommonRegs.ODISR &= ~(HRTIM_ODISR_TE1ODIS|HRTIM_ODISR_TE2ODIS); //清除输出禁止状态--逆变器
 
 			state_machine.current_state=STATE_SYNC;
 		}
 		
-		if(sensor_data.UG > 20.0f)
-		{
-			HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TA1OEN | HRTIM_OENR_TA2OEN; //重新使能输出--逆变器//------------------------------测试使用：需要删除------------------------------------
-			HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TE1OEN | HRTIM_OENR_TE2OEN; //重新使能输出--逆变器//------------------------------测试使用：需要删除------------------------------------
-			HRTIM1->sCommonRegs.ODISR &= ~(HRTIM_ODISR_TA1ODIS|HRTIM_ODISR_TA2ODIS); //清除输出禁止状态--逆变器//------------------------------测试使用：需要删除------------------------------------
-			HRTIM1->sCommonRegs.ODISR &= ~(HRTIM_ODISR_TE1ODIS|HRTIM_ODISR_TE2ODIS); //清除输出禁止状态--逆变器//------------------------------测试使用：需要删除------------------------------------
-			state_machine.current_state=STATE_SYNC;//------------------------------测试使用：需要删除------------------------------------
+		// if(sensor_data.UG > 20.0f)
+		// {
+		// 	HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TA1OEN | HRTIM_OENR_TA2OEN; //重新使能输出--逆变器//------------------------------测试使用：需要删除------------------------------------
+		// 	HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TE1OEN | HRTIM_OENR_TE2OEN; //重新使能输出--逆变器//------------------------------测试使用：需要删除------------------------------------
+		// 	HRTIM1->sCommonRegs.ODISR &= ~(HRTIM_ODISR_TA1ODIS|HRTIM_ODISR_TA2ODIS); //清除输出禁止状态--逆变器//------------------------------测试使用：需要删除------------------------------------
+		// 	HRTIM1->sCommonRegs.ODISR &= ~(HRTIM_ODISR_TE1ODIS|HRTIM_ODISR_TE2ODIS); //清除输出禁止状态--逆变器//------------------------------测试使用：需要删除------------------------------------
+		// 	state_machine.current_state=STATE_SYNC;//------------------------------测试使用：需要删除------------------------------------
 				
-		}
+		// }
 
 
 		break;
@@ -214,14 +218,6 @@ void task_main(void)
 void Inverter_Sync_Loop_20kHz(void)
 {
 	// 逆变器循环
-	// static uint16_t cnt = 0;
-	// cnt++;
-
-	// if(cnt >= 400)
-	// {
-	// 	cnt = 0;
-	// }
-	// float ref_U = 10.0f * arm_sin_f32(2.0f*PI*cnt/400.0f);	
     PQ_Update(&pq,sensor_data.UO,sensor_data.IL);   //更新PQ值  
 
 	SOGI_PLL_Update(&sogi_pll_UG,sensor_data.UG);
@@ -231,13 +227,12 @@ void Inverter_Sync_Loop_20kHz(void)
     RMS_Cal(&rms_UG, (int16_t)AD1_Buf[ADC1_UG]);
 	
 	
-	
+	// 并网电压参考值	
 	vsg.qv.Uref_rms = rms_UG.RMS_Value;
-	
-	
 	if(vsg.qv.Uref_rms >= 26)vsg.qv.Uref_rms =26;
 	else if(vsg.qv.Uref_rms <= 22)vsg.qv.Uref_rms = 22;
 	
+	// 并网频率参考值	
 	vsg.pf.wn = sogi_pll_UG.w;
     // 锁相环预同步模块
     vsg.sync_w = VSG_PLL_Sync_Update(&vsg.pll_sync,pq.sogi_U.alpha,pq.sogi_U.beta,sogi_pll_UG.theta);
@@ -251,7 +246,7 @@ void Inverter_Sync_Loop_20kHz(void)
 	float ref_I = QPR_Update(&qpr_v,ref_U - sensor_data.UO);
 	float out = PMR_Update(&pmr_i, ref_I, sensor_data.IL);
 
-	out = out / 24.0f * 17000 + 17000;
+	out = out / 50.0f * HRTIM_INVERTER_HALF_ARR + HRTIM_INVERTER_HALF_ARR;
 
     uint16_t ccr_val = (uint16_t)out;
     ccr_val = (ccr_val > INVERTER_CCR_MAX) ? INVERTER_CCR_MAX : (ccr_val < INVERTER_CCR_MIN) ? INVERTER_CCR_MIN : ccr_val;
@@ -271,7 +266,6 @@ void Inverter_Run_Loop_20kHz(void)
 	SOGI_PLL_Update(&sogi_pll_UG,sensor_data.UG);
 	
     RMS_Cal(&rms_UO, (int16_t)AD1_Buf[ADC1_UO]);
-    RMS_Cal(&rms_UG, (int16_t)AD1_Buf[ADC1_UG]);
 
 	vsg.pf.wn = sogi_pll_UG.w;
 
@@ -284,7 +278,7 @@ void Inverter_Run_Loop_20kHz(void)
 	float ref_I = QPR_Update(&qpr_v,ref_U - sensor_data.UO);
 	float out = PMR_Update(&pmr_i, ref_I, sensor_data.IL);
 
-	out = out / 24.0f * 17000 + 17000;
+	out = out / 50.0f * HRTIM_INVERTER_HALF_ARR + HRTIM_INVERTER_HALF_ARR;
 
     uint16_t ccr_val = (uint16_t)out;
     ccr_val = (ccr_val > INVERTER_CCR_MAX) ? INVERTER_CCR_MAX : (ccr_val < INVERTER_CCR_MIN) ? INVERTER_CCR_MIN : ccr_val;
@@ -306,7 +300,7 @@ void Bat_Loop_20kHz(void)
 		float bat_err_i = bat_output_v - sensor_data.BAT_I;
 		float bat_output_i = PI_Position_Update(&pi_bat_i, bat_err_i);
 
-		bat_output_i = bat_output_i * 6800;
+		bat_output_i = bat_output_i * HRTIM_BAT_ARR;
 
 		HRTIM1->sTimerxRegs[HRTIM_TIMERINDEX_TIMER_C].CMP1xR = (uint16_t)bat_output_i;
 	}
@@ -389,7 +383,7 @@ void MPPT_Loop_20kHz(void)
 		float mppt_err_v = sensor_data.PV_V - control_param.MPPT_V_set;	
 		float mppt_output_v = PI_Position_Update(&pi_mppt_v, mppt_err_v);
 
-		mppt_output_v = mppt_output_v * 6800;
+		mppt_output_v = mppt_output_v * HRTIM_MPPT_ARR;
 		HRTIM1->sTimerxRegs[HRTIM_TIMERINDEX_TIMER_D].CMP1xR = (uint16_t)mppt_output_v;
 
 	}
@@ -476,5 +470,32 @@ void Set_Fault_Threshold(uint8_t type, float threshold)
 			break;
 		}
 	}
+}
+
+
+
+
+/**
+ * @brief 根据ADC值查表得到温度（线性插值，返回float）
+ * @param adc  ADC采样值，范围 615 ~ 3684（超出有效范围会钳位）
+ * @return     温度值，单位摄氏度（float）
+ */
+float adc_to_temperature(uint16_t adc) 
+{
+    // 计算区间索引和偏移
+    uint16_t idx = adc / ADC_STEP;
+    uint16_t offset = adc % ADC_STEP;
+
+    // 防止越界
+    if (idx >= TABLE_SIZE - 1) {
+        idx = TABLE_SIZE - 2;
+        offset = ADC_STEP - 1;
+    }
+
+    // 线性插值（浮点运算）
+    float t_high  = adc_to_temp_table[idx];
+    float t_low = adc_to_temp_table[idx + 1];
+    float temp = t_high - (t_high - t_low) * offset / ADC_STEP;
+    return temp;
 }
 

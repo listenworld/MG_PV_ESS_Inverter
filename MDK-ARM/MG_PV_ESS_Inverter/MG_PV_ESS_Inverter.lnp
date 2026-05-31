@@ -38,6 +38,7 @@
 "mg_pv_ess_inverter\system_stm32g4xx.o"
 "mg_pv_ess_inverter\ctrl.o"
 "mg_pv_ess_inverter\vsg.o"
+"mg_pv_ess_inverter\temp_table.o"
 "mg_pv_ess_inverter\complex.o"
 "mg_pv_ess_inverter\cordic_p.o"
 "mg_pv_ess_inverter\delay.o"

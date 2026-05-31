@@ -1516,6 +1516,11 @@
               <FileType>1</FileType>
               <FilePath>..\Private\Src\VSG.c</FilePath>
             </File>
+            <File>
+              <FileName>Temp_Table.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Private\Src\Temp_Table.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -1592,9 +1597,6 @@
               <FilePath>..\Public\Src\UART.c</FilePath>
             </File>
           </Files>
-        </Group>
-        <Group>
-          <GroupName>::CMSIS</GroupName>
         </Group>
         <Group>
           <GroupName>Middlewares/Library/DSP Library/DSP Library</GroupName>
@@ -1693,6 +1695,9 @@
               </FileOption>
             </File>
           </Files>
+        </Group>
+        <Group>
+          <GroupName>::CMSIS</GroupName>
         </Group>
       </Groups>
     </Target>
