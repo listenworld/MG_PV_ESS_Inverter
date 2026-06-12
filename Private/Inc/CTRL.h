@@ -9,6 +9,7 @@
 #include "QPR.h"
 #include "VSG.h"
 #include "PQ.h"
+#include "FFT.h"
 
 
 
@@ -34,12 +35,12 @@
 
 
 #define		HRTIM_BAT_ARR				6800.0f										//电池ARR值		
-#define		BAT_CCR_MAX					HRTIM_BAT_ARR * 0.95f						//电池CCR最大值
-#define		BAT_CCR_MIN					HRTIM_BAT_ARR * 0.05f						//电池CCR最小值		
+#define		BAT_CCR_MAX					HRTIM_BAT_ARR * 0.98f						//电池CCR最大值
+#define		BAT_CCR_MIN					HRTIM_BAT_ARR * 0.02f						//电池CCR最小值		
 
 #define		HRTIM_MPPT_ARR				6800.0f										//MPPT参考ARR值		
-#define		MPPT_CCR_MAX				HRTIM_MPPT_ARR * 0.95f						//MPPT参考CCR最大值
-#define		MPPT_CCR_MIN				HRTIM_MPPT_ARR * 0.05f						//MPPT参考CCR最小值
+#define		MPPT_CCR_MAX				HRTIM_MPPT_ARR * 0.98f						//MPPT参考CCR最大值
+#define		MPPT_CCR_MIN				HRTIM_MPPT_ARR * 0.02f						//MPPT参考CCR最小值
 
 
 #define 	TABLE_SIZE 					100 										//温度表大小
@@ -108,10 +109,10 @@ typedef struct
 	float DC_TEMP,AC_TEMP;								//直流端温度|交流端温度
 	float BUS_V;										//母线电压
 
-	float UO_offest,UG_offest,IL_offest,BUS_V_offest;	//逆变器电压电流偏移
-	float BAT_V_offest,BAT_I_offest;					//电池电压电流偏移
-	float PV_V_offest,PV_I_offest;						//光伏电压电流偏移
-	float DC_TEMP_offest,AC_TEMP_offest;				//直流端温度|交流端温度偏移
+//	float UO_offest,UG_offest,IL_offest,BUS_V_offest;	//逆变器电压电流偏移
+//	float BAT_V_offest,BAT_I_offest;					//电池电压电流偏移
+//	float PV_V_offest,PV_I_offest;						//光伏电压电流偏移
+//	float DC_TEMP_offest,AC_TEMP_offest;				//直流端温度|交流端温度偏移
 	
 }SENSOR_DATA;
 
@@ -122,9 +123,10 @@ typedef enum
 {
     STATE_INIT = 0,         // 初始化阶段	
     STATE_WAIT,          	// 等待命令阶段
-    STATE_START,      		// 启动阶段
+    STATE_BAT_START,      	// 电池启动阶段-->稳定母线电压
 	STATE_SYNC,				// 电网同步阶段
 	STATE_RUN,				// 正常运行阶段
+	STATE_PV_START,      	// 光伏启动阶段-->进行光伏MPPT控制	
 	STATE_FAULT				// 故障阶段
 }State_t;
 
@@ -140,6 +142,7 @@ typedef struct
 	uint8_t start_flag;					//开始标志位
 	uint8_t grid_flag;					//并网标志位
 	uint8_t fault_flag;					//故障标志位
+	uint8_t temp_flag;					//温度标志位	
 }Flag_t;
 
 
@@ -185,6 +188,9 @@ extern PQ_t pq;
 extern PI_Position_t pi_bat_v;
 extern PI_Position_t pi_bat_i;
 extern PI_Position_t pi_mppt_v;	
+
+extern Harmonic_Analyzer_t harmonic_analyzer;	
+
 
 void CTRL_Init(void);	//初始化控制算法
 

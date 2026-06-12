@@ -61,6 +61,8 @@ mg_pv_ess_inverter\main.o: ../Public/Inc/PID.h
 mg_pv_ess_inverter\main.o: ../Public/Inc/QPR.h
 mg_pv_ess_inverter\main.o: ../Private/Inc/VSG.h
 mg_pv_ess_inverter\main.o: ../Public/Inc/PQ.h
+mg_pv_ess_inverter\main.o: ../Public/Inc/FFT.h
+mg_pv_ess_inverter\main.o: ../Public/Inc/Complex.h
 mg_pv_ess_inverter\main.o: ../Public/Inc/UART.h
 mg_pv_ess_inverter\main.o: D:\Keil5 MDK\ARM\ARMCC\Bin\..\include\stdio.h
 mg_pv_ess_inverter\main.o: D:\Keil5 MDK\ARM\ARMCC\Bin\..\include\stdarg.h

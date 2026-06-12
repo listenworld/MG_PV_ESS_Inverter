@@ -68,7 +68,7 @@ void MX_HRTIM1_Init(void)
   }
   pFaultCfg.Source = HRTIM_FAULTSOURCE_INTERNAL;
   pFaultCfg.Polarity = HRTIM_FAULTPOLARITY_HIGH;
-  pFaultCfg.Filter = HRTIM_FAULTFILTER_NONE;
+  pFaultCfg.Filter = HRTIM_FAULTFILTER_2;
   pFaultCfg.Lock = HRTIM_FAULTLOCK_READWRITE;
   if (HAL_HRTIM_FaultConfig(&hhrtim1, HRTIM_FAULT_1, &pFaultCfg) != HAL_OK)
   {
@@ -94,7 +94,6 @@ void MX_HRTIM1_Init(void)
   {
     Error_Handler();
   }
-  pFaultCfg.Filter = HRTIM_FAULTFILTER_2;
   if (HAL_HRTIM_FaultConfig(&hhrtim1, HRTIM_FAULT_5, &pFaultCfg) != HAL_OK)
   {
     Error_Handler();

@@ -1,4 +1,6 @@
 mg_pv_ess_inverter\fft.o: ..\Public\Src\FFT.c
+mg_pv_ess_inverter\fft.o: ../Public/Inc/FFT.h
+mg_pv_ess_inverter\fft.o: ../Core/Inc/main.h
 mg_pv_ess_inverter\fft.o: ../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal.h
 mg_pv_ess_inverter\fft.o: ../Core/Inc/stm32g4xx_hal_conf.h
 mg_pv_ess_inverter\fft.o: ../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_rcc.h
@@ -39,13 +41,9 @@ mg_pv_ess_inverter\fft.o: ../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_tim.
 mg_pv_ess_inverter\fft.o: ../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_tim_ex.h
 mg_pv_ess_inverter\fft.o: ../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_uart.h
 mg_pv_ess_inverter\fft.o: ../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_uart_ex.h
+mg_pv_ess_inverter\fft.o: ../Public/Inc/Complex.h
 mg_pv_ess_inverter\fft.o: ../Middlewares/ST/ARM/DSP/Inc/arm_math.h
 mg_pv_ess_inverter\fft.o: D:\Keil5 MDK\ARM\ARMCC\Bin\..\include\string.h
 mg_pv_ess_inverter\fft.o: D:\Keil5 MDK\ARM\ARMCC\Bin\..\include\math.h
 mg_pv_ess_inverter\fft.o: D:\Keil5 MDK\ARM\ARMCC\Bin\..\include\float.h
 mg_pv_ess_inverter\fft.o: D:\Keil5 MDK\ARM\ARMCC\Bin\..\include\limits.h
-mg_pv_ess_inverter\fft.o: D:\Keil5 MDK\ARM\ARMCC\Bin\..\include\stdlib.h
-mg_pv_ess_inverter\fft.o: ../Public/Inc/FFT.h
-mg_pv_ess_inverter\fft.o: ../Core/Inc/main.h
-mg_pv_ess_inverter\fft.o: ../Public/Inc/Complex.h
-mg_pv_ess_inverter\fft.o: ../Public/Inc/FFT_TABLE.h

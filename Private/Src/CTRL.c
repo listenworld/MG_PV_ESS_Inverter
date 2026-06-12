@@ -19,7 +19,7 @@ CCMRAM PI_Position_t pi_bat_v;
 CCMRAM PI_Position_t pi_bat_i;
 CCMRAM PI_Position_t pi_mppt_v;
 
-
+Harmonic_Analyzer_t harmonic_analyzer;	
 
 
 
@@ -43,7 +43,7 @@ void CTRL_Init(void)
 	/* 初始化逆变器控制参数 */
 
   	VSG_Init(&vsg,0.00005f);
-  	QPR_Init(&qpr_v, 0.00969f, 0.00609f * 8692.55f, 0.00005f, 0.5f, 50.0f);
+  	QPR_Init(&qpr_v, 0.00969f, 0.00059f * 8692.55f, 0.00005f, 0.5f, 50.0f);
   	PMR_Init(&pmr_i);
 
 	SOGI_PLL_Init(&sogi_pll_UG,50,1,0.00005f);
@@ -59,6 +59,9 @@ void CTRL_Init(void)
 	
 	/* 初始化MPPT控制参数 */
 	PI_Position_Init(&pi_mppt_v, 0.1f, 0.1f,0.00005f, 0.0f, 0.95f,0.05f, 0.95f);
+
+
+	
 
 
 }
@@ -86,33 +89,41 @@ void task_main(void)
 	case STATE_WAIT:		//等待稳定阶段	
 	{
 		static uint16_t delay_cnt = 0;
-		delay_cnt++;
+		
+		if(sensor_data.BAT_V >10.0f)delay_cnt++;	//电池电压达到启动阈值
+		else 						delay_cnt=0;
 
 
-		if(delay_cnt>400) 
+		if(delay_cnt>1000) 
 		{
-			// if(sensor_data.PV_V >10.0f && sensor_data.BAT_V >10.0f && state_machine.flag_t.start_flag == 1)//光伏电压达到启动阈值 and 电池电压达到启动阈值 and 开始标志位为1
-			if(sensor_data.BAT_V >10.0f && state_machine.flag_t.start_flag == 1)//光伏电压达到启动阈值 and 电池电压达到启动阈值 and 开始标志位为1  //------------------------------测试使用：需要删除------------------------------------
+			if(state_machine.flag_t.start_flag == 1)//开始标志位为1
 			{
-				HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TC1OEN | HRTIM_OENR_TC2OEN; //重新使能输出--光伏
-				HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TD1OEN | HRTIM_OENR_TD2OEN; //重新使能输出--电池
-				HRTIM1->sCommonRegs.ODISR &= ~(HRTIM_ODISR_TC1ODIS|HRTIM_ODISR_TC2ODIS); //清除输出禁止状态--光伏
-				HRTIM1->sCommonRegs.ODISR &= ~(HRTIM_ODISR_TD1ODIS|HRTIM_ODISR_TD2ODIS); //清除输出禁止状态--电池
+				HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TC1OEN | HRTIM_OENR_TC2OEN; //重新使能输出--电池
+				HRTIM1->sCommonRegs.ODISR &= ~(HRTIM_ODISR_TC1ODIS|HRTIM_ODISR_TC2ODIS); //清除输出禁止状态--电池	
 
 				delay_cnt = 0;
 
 
-				state_machine.current_state=STATE_START;
+				control_param.BUS_V_set = sensor_data.BUS_V;	//母线电压目标值设置为当前母线电压,用于软启动初始值	
+				state_machine.current_state=STATE_BAT_START;	//电池启动阶段-->稳定母线电压	
 			}
-			
-			// state_machine.current_state=STATE_START;//------------------------------测试使用：需要删除------------------------------------
-
 		}		
 		break;		
 	}				
-	case STATE_START://启动阶段	
+	case STATE_BAT_START://电池启动阶段-->稳定母线电压		
 	{
-		/* 执行MPPT和电池恒压控制任务 */
+		/* 软启动 */
+		if(control_param.BUS_V_set > 50.0f)
+		{
+			control_param.BUS_V_set = 50.0f;
+		}
+		else		
+		{
+			control_param.BUS_V_set += 0.01f;
+		}	
+
+
+		/* 执行电池恒压控制任务 */
 
 
 		/* 判断母线电压是否稳定 */
@@ -127,7 +138,7 @@ void task_main(void)
 			Bus_V_cnt = 0;
 		}
 	
-		if(Bus_V_cnt > 1600 && sensor_data.UG > 20.0f && state_machine.flag_t.grid_flag == 1)	//母线电压稳定 and 网侧电压存在 and 并网标志位为1
+		if(Bus_V_cnt > 500 && sensor_data.UG > 20.0f && state_machine.flag_t.grid_flag == 1)	//母线电压稳定 and 网侧电压存在 and 并网标志位为1
 		{
 			Bus_V_cnt = 0;
 
@@ -138,17 +149,6 @@ void task_main(void)
 
 			state_machine.current_state=STATE_SYNC;
 		}
-		
-		// if(sensor_data.UG > 20.0f)
-		// {
-		// 	HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TA1OEN | HRTIM_OENR_TA2OEN; //重新使能输出--逆变器//------------------------------测试使用：需要删除------------------------------------
-		// 	HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TE1OEN | HRTIM_OENR_TE2OEN; //重新使能输出--逆变器//------------------------------测试使用：需要删除------------------------------------
-		// 	HRTIM1->sCommonRegs.ODISR &= ~(HRTIM_ODISR_TA1ODIS|HRTIM_ODISR_TA2ODIS); //清除输出禁止状态--逆变器//------------------------------测试使用：需要删除------------------------------------
-		// 	HRTIM1->sCommonRegs.ODISR &= ~(HRTIM_ODISR_TE1ODIS|HRTIM_ODISR_TE2ODIS); //清除输出禁止状态--逆变器//------------------------------测试使用：需要删除------------------------------------
-		// 	state_machine.current_state=STATE_SYNC;//------------------------------测试使用：需要删除------------------------------------
-				
-		// }
-
 
 		break;
 	}
@@ -170,7 +170,7 @@ void task_main(void)
 			sync_f_cnt = 0;
 		}
 	
-		if(sync_f_cnt > 6400)	//并网频率同步成功	
+		if(sync_f_cnt > 1000)	//并网频率同步成功	
 		{
 			sync_f_cnt = 0;		
 
@@ -184,6 +184,37 @@ void task_main(void)
 	case STATE_RUN://正常运行阶段
 	{
 		/* 执行并网运行任务 */
+		static uint16_t run_cnt = 0;
+		run_cnt++;
+		if(run_cnt > 500)
+		{
+			run_cnt = 0;
+			state_machine.current_state=STATE_PV_START;	
+		}
+
+
+		break;
+	}
+	case STATE_PV_START://光伏启动阶段
+	{
+		/* 执行光伏启动任务 */
+		if(sensor_data.PV_V >10.0f)
+		{
+			HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TD1OEN | HRTIM_OENR_TD2OEN; //重新使能输出--光伏
+			HRTIM1->sCommonRegs.ODISR &= ~(HRTIM_ODISR_TD1ODIS|HRTIM_ODISR_TD2ODIS); //清除输出禁止状态--光伏	
+
+		}
+		
+		if(sensor_data.BAT_V < 10.0f)		//如果电池电压低于10V,则关闭系统输出
+		{
+			HAL_GPIO_WritePin(RELAY_GPIO_Port,RELAY_Pin,GPIO_PIN_RESET);//继电器关闭  		
+			HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TA1|HRTIM_OUTPUT_TA2); //关闭TIMER_A的波形输出	
+			HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TC1|HRTIM_OUTPUT_TC2); //关闭TIMER_C的波形输出			
+			HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TD1|HRTIM_OUTPUT_TD2); //关闭TIMER_D的波形输出			
+			HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TE1|HRTIM_OUTPUT_TE2); //关闭TIMER_E的波形输出
+			state_machine.current_state = STATE_INIT;
+		}	
+
 		break;
 	}
 	case STATE_FAULT://故障阶段
@@ -421,7 +452,7 @@ void ADC2_to_value(void)
 {
 	// ADC2通道: 电池电压、电池电流
 	sensor_data.BAT_V = (float)AD2_Buf[ADC2_BAT_V] * 0.000805664f * BAT_V_coefficient;  				// 电池电压
-	sensor_data.BAT_I = -(float)((int16_t)AD2_Buf[ADC2_BAT_I]) * 0.000805664f * BAT_I_coefficient;  	// 电池电流
+	sensor_data.BAT_I = (float)((int16_t)AD2_Buf[ADC2_BAT_I]) * 0.000805664f * BAT_I_coefficient;  	// 电池电流
 
 }
 
@@ -460,7 +491,7 @@ void Set_Fault_Threshold(uint8_t type, float threshold)
 		}
 		case ADC2_BAT_I: //电池电流过流
 		{
-			uint32_t dac_value = (uint32_t)(threshold / BAT_I_coefficient / 3.3f * 4096.0f) + 2030;
+			uint32_t dac_value = (uint32_t)(threshold / BAT_I_coefficient / 3.3f * 4096.0f) + 2043;
 			dac_value = dac_value > 4095 ? 4095 : dac_value;
 		    HAL_DAC_SetValue(&hdac1, DAC_CHANNEL_2, DAC_ALIGN_12B_R, dac_value);	
 			break;

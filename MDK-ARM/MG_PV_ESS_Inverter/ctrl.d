@@ -52,3 +52,5 @@ mg_pv_ess_inverter\ctrl.o: ../Public/Inc/PID.h
 mg_pv_ess_inverter\ctrl.o: ../Public/Inc/QPR.h
 mg_pv_ess_inverter\ctrl.o: ../Private/Inc/VSG.h
 mg_pv_ess_inverter\ctrl.o: ../Public/Inc/PQ.h
+mg_pv_ess_inverter\ctrl.o: ../Public/Inc/FFT.h
+mg_pv_ess_inverter\ctrl.o: ../Public/Inc/Complex.h
