@@ -198,7 +198,7 @@ void MX_ADC2_Init(void)
   sConfig.Channel = ADC_CHANNEL_4;
   sConfig.Rank = ADC_REGULAR_RANK_3;
   sConfig.OffsetNumber = ADC_OFFSET_3;
-  sConfig.Offset = 2043;
+  sConfig.Offset = 2030;
   sConfig.OffsetSaturation = DISABLE;
   if (HAL_ADC_ConfigChannel(&hadc2, &sConfig) != HAL_OK)
   {

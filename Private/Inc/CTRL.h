@@ -35,12 +35,12 @@
 
 
 #define		HRTIM_BAT_ARR				6800.0f										//电池ARR值		
-#define		BAT_CCR_MAX					HRTIM_BAT_ARR * 0.98f						//电池CCR最大值
-#define		BAT_CCR_MIN					HRTIM_BAT_ARR * 0.02f						//电池CCR最小值		
+#define		BAT_DUTY_MAX				0.95f										//电池占空比最大值
+#define		BAT_DUTY_MIN				0.05f										//电池占空比最小值		
 
 #define		HRTIM_MPPT_ARR				6800.0f										//MPPT参考ARR值		
-#define		MPPT_CCR_MAX				HRTIM_MPPT_ARR * 0.98f						//MPPT参考CCR最大值
-#define		MPPT_CCR_MIN				HRTIM_MPPT_ARR * 0.02f						//MPPT参考CCR最小值
+#define		MPPT_DUTY_MAX				0.95f										//MPPT参考占空比最大值
+#define		MPPT_DUTY_MIN				0.05f										//MPPT参考占空比最小值
 
 
 #define 	TABLE_SIZE 					100 										//温度表大小
@@ -126,7 +126,6 @@ typedef enum
     STATE_BAT_START,      	// 电池启动阶段-->稳定母线电压
 	STATE_SYNC,				// 电网同步阶段
 	STATE_RUN,				// 正常运行阶段
-	STATE_PV_START,      	// 光伏启动阶段-->进行光伏MPPT控制	
 	STATE_FAULT				// 故障阶段
 }State_t;
 
@@ -140,7 +139,9 @@ typedef enum
 typedef struct
 {
 	uint8_t start_flag;					//开始标志位
+	uint8_t PV_start_flag;				//光伏启动标志位	
 	uint8_t grid_flag;					//并网标志位
+	uint8_t BUS_V_is_stable_flag;		//母线电压是否稳定标志位	
 	uint8_t fault_flag;					//故障标志位
 	uint8_t temp_flag;					//温度标志位	
 }Flag_t;
@@ -191,6 +192,9 @@ extern PI_Position_t pi_mppt_v;
 
 extern Harmonic_Analyzer_t harmonic_analyzer;	
 
+extern float bat_output_v;
+extern float bat_output_i;
+extern float mppt_output_v;		
 
 void CTRL_Init(void);	//初始化控制算法
 

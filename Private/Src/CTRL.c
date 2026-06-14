@@ -21,18 +21,19 @@ CCMRAM PI_Position_t pi_mppt_v;
 
 Harmonic_Analyzer_t harmonic_analyzer;	
 
-
+float bat_output_v = 0;
+float bat_output_i = 0;
+float mppt_output_v = 0;	
 
 void CTRL_Init(void)
 {
 	// 初始化状态机
-	state_machine.current_state = STATE_INIT;
 
 	// 初始化控制参数
 	control_param.BAT_V_set = 0.0f;
 	control_param.BAT_I_set = 3.0f;
 	control_param.BUS_V_set = 50.0f;
-	control_param.MPPT_V_set = 0.0f;		
+	control_param.MPPT_V_set = 0.0f;		//MPPT参考电压设置为20V	
 	control_param.MPPT_P = 0.0f;
 
 	control_param.Pref = 50.0f;
@@ -54,11 +55,11 @@ void CTRL_Init(void)
 
 
 	/* 初始化电池控制参数 */
-	PI_Position_Init(&pi_bat_v, 1.0f, 1.0f,0.00005f, 0.0f, 5.0f,0.0f, 5.0f);
-	PI_Position_Init(&pi_bat_i, 0.0055f, 7.0f,0.00005f, 0.0f, 0.95f,0.05f, 0.95f);
+	PI_Position_Init(&pi_bat_v, 1.0f, 1.0f,0.00005f, -6.0f, 6.0f,-6.0f, 6.0f);
+	PI_Position_Init(&pi_bat_i, 0.0055f, 7.0f,0.00005f, 0.0f, 0.95f,BAT_DUTY_MIN, BAT_DUTY_MAX);
 	
 	/* 初始化MPPT控制参数 */
-	PI_Position_Init(&pi_mppt_v, 0.1f, 0.1f,0.00005f, 0.0f, 0.95f,0.05f, 0.95f);
+	PI_Position_Init(&pi_mppt_v, 0.001f, 0.1f,0.00005f, 0.0f, 0.95f,MPPT_DUTY_MIN, MPPT_DUTY_MAX);	
 
 
 	
@@ -75,6 +76,8 @@ void task_main(void)
 	{
 		CTRL_Init();	//初始化控制参数	
 
+		state_machine.flag_t.BUS_V_is_stable_flag = 0;		//母线电压稳定标志位为0	
+
 		HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TA1|HRTIM_OUTPUT_TA2); //关闭TIMER_A的波形输出	
 		HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TC1|HRTIM_OUTPUT_TC2); //关闭TIMER_C的波形输出			
 		HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TD1|HRTIM_OUTPUT_TD2); //关闭TIMER_D的波形输出			
@@ -82,6 +85,10 @@ void task_main(void)
 		
 		HAL_GPIO_WritePin(RELAY_GPIO_Port,RELAY_Pin,GPIO_PIN_RESET);//继电器关闭  	
 
+		HRTIM1->sCommonRegs.ODISR &= ~(HRTIM_ODISR_TD1ODIS|HRTIM_ODISR_TD2ODIS); //清除输出禁止状态--光伏	
+		HRTIM1->sCommonRegs.ODISR &= ~(HRTIM_ODISR_TC1ODIS|HRTIM_ODISR_TC2ODIS); //清除输出禁止状态--电池	
+		HRTIM1->sCommonRegs.ODISR &= ~(HRTIM_ODISR_TA1ODIS|HRTIM_ODISR_TA2ODIS); //清除输出禁止状态--逆变器
+		HRTIM1->sCommonRegs.ODISR &= ~(HRTIM_ODISR_TE1ODIS|HRTIM_ODISR_TE2ODIS); //清除输出禁止状态--逆变器
 
 		state_machine.current_state=STATE_WAIT;			
 		break;	
@@ -90,7 +97,7 @@ void task_main(void)
 	{
 		static uint16_t delay_cnt = 0;
 		
-		if(sensor_data.BAT_V >10.0f)delay_cnt++;	//电池电压达到启动阈值
+		if(sensor_data.BAT_V >18.0f)delay_cnt++;	//电池电压达到启动阈值
 		else 						delay_cnt=0;
 
 
@@ -98,21 +105,20 @@ void task_main(void)
 		{
 			if(state_machine.flag_t.start_flag == 1)//开始标志位为1
 			{
-				HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TC1OEN | HRTIM_OENR_TC2OEN; //重新使能输出--电池
-				HRTIM1->sCommonRegs.ODISR &= ~(HRTIM_ODISR_TC1ODIS|HRTIM_ODISR_TC2ODIS); //清除输出禁止状态--电池	
+				HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TC1OEN |HRTIM_OENR_TC2OEN; //重新使能输出--电池
+				HRTIM1->sTimerxRegs[HRTIM_TIMERINDEX_TIMER_C].CMP1xR = (uint16_t)HRTIM_BAT_ARR*BAT_DUTY_MIN;
+
 
 				delay_cnt = 0;
-
-
 				control_param.BUS_V_set = sensor_data.BUS_V;	//母线电压目标值设置为当前母线电压,用于软启动初始值	
 				state_machine.current_state=STATE_BAT_START;	//电池启动阶段-->稳定母线电压	
 			}
 		}		
 		break;		
-	}				
+	}			
 	case STATE_BAT_START://电池启动阶段-->稳定母线电压		
 	{
-		/* 软启动 */
+		/* 软启动第二步：开启下管，稳定母线电压 */	
 		if(control_param.BUS_V_set > 50.0f)
 		{
 			control_param.BUS_V_set = 50.0f;
@@ -132,20 +138,24 @@ void task_main(void)
 		if(sensor_data.BUS_V > 48 && sensor_data.BUS_V < 52)		//母线电压达到目标值
 		{
 			Bus_V_cnt++;
+			if(Bus_V_cnt > 500)
+			{
+				Bus_V_cnt = 0;
+				state_machine.flag_t.BUS_V_is_stable_flag = 1;		//母线电压稳定标志位为1
+			}	
 		}
 		else
 		{
 			Bus_V_cnt = 0;
 		}
 	
-		if(Bus_V_cnt > 500 && sensor_data.UG > 20.0f && state_machine.flag_t.grid_flag == 1)	//母线电压稳定 and 网侧电压存在 and 并网标志位为1
+		if(state_machine.flag_t.BUS_V_is_stable_flag == 1 && sensor_data.UG > 20.0f && state_machine.flag_t.grid_flag == 1)	//母线电压稳定 and 网侧电压存在 and 并网标志位为1	
 		{
 			Bus_V_cnt = 0;
 
 			HRTIM1->sCommonRegs.OENR |= HRTIM_OENR_TA1OEN | HRTIM_OENR_TA2OEN; //重新使能输出--逆变器
 			HRTIM1->sCommonRegs.OENR |= HRTIM_OENR_TE1OEN | HRTIM_OENR_TE2OEN; //重新使能输出--逆变器
-			HRTIM1->sCommonRegs.ODISR &= ~(HRTIM_ODISR_TA1ODIS|HRTIM_ODISR_TA2ODIS); //清除输出禁止状态--逆变器
-			HRTIM1->sCommonRegs.ODISR &= ~(HRTIM_ODISR_TE1ODIS|HRTIM_ODISR_TE2ODIS); //清除输出禁止状态--逆变器
+
 
 			state_machine.current_state=STATE_SYNC;
 		}
@@ -184,28 +194,9 @@ void task_main(void)
 	case STATE_RUN://正常运行阶段
 	{
 		/* 执行并网运行任务 */
-		static uint16_t run_cnt = 0;
-		run_cnt++;
-		if(run_cnt > 500)
-		{
-			run_cnt = 0;
-			state_machine.current_state=STATE_PV_START;	
-		}
 
 
-		break;
-	}
-	case STATE_PV_START://光伏启动阶段
-	{
-		/* 执行光伏启动任务 */
-		if(sensor_data.PV_V >10.0f)
-		{
-			HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TD1OEN | HRTIM_OENR_TD2OEN; //重新使能输出--光伏
-			HRTIM1->sCommonRegs.ODISR &= ~(HRTIM_ODISR_TD1ODIS|HRTIM_ODISR_TD2ODIS); //清除输出禁止状态--光伏	
-
-		}
-		
-		if(sensor_data.BAT_V < 10.0f)		//如果电池电压低于10V,则关闭系统输出
+		if(sensor_data.BAT_V < 15.0f)		//如果电池电压低于15V,则关闭系统输出	
 		{
 			HAL_GPIO_WritePin(RELAY_GPIO_Port,RELAY_Pin,GPIO_PIN_RESET);//继电器关闭  		
 			HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TA1|HRTIM_OUTPUT_TA2); //关闭TIMER_A的波形输出	
@@ -213,8 +204,7 @@ void task_main(void)
 			HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TD1|HRTIM_OUTPUT_TD2); //关闭TIMER_D的波形输出			
 			HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TE1|HRTIM_OUTPUT_TE2); //关闭TIMER_E的波形输出
 			state_machine.current_state = STATE_INIT;
-		}	
-
+		}
 		break;
 	}
 	case STATE_FAULT://故障阶段
@@ -327,9 +317,9 @@ void Bat_Loop_20kHz(void)
 	if(sensor_data.BAT_V > 8)
 	{
 		float bat_err_v = control_param.BUS_V_set - sensor_data.BUS_V;
-		float bat_output_v = PI_Position_Update(&pi_bat_v, bat_err_v);
+		bat_output_v = PI_Position_Update(&pi_bat_v, bat_err_v);
 		float bat_err_i = bat_output_v - sensor_data.BAT_I;
-		float bat_output_i = PI_Position_Update(&pi_bat_i, bat_err_i);
+		bat_output_i = PI_Position_Update(&pi_bat_i, bat_err_i);
 
 		bat_output_i = bat_output_i * HRTIM_BAT_ARR;
 
@@ -389,9 +379,9 @@ void MPPT_REF_Loop_2Hz(void)
 		{
 			control_param.MPPT_V_set = 22.0f;
 		}
-		else if(control_param.MPPT_V_set < 10.0f)
+		else if(control_param.MPPT_V_set < 3.0f)
 		{
-			control_param.MPPT_V_set = 10.0f;	
+			control_param.MPPT_V_set = 3.0f;	
 		}	
 	
 	}
@@ -412,7 +402,7 @@ void MPPT_Loop_20kHz(void)
 	{
 
 		float mppt_err_v = sensor_data.PV_V - control_param.MPPT_V_set;	
-		float mppt_output_v = PI_Position_Update(&pi_mppt_v, mppt_err_v);
+		mppt_output_v = PI_Position_Update(&pi_mppt_v, mppt_err_v);
 
 		mppt_output_v = mppt_output_v * HRTIM_MPPT_ARR;
 		HRTIM1->sTimerxRegs[HRTIM_TIMERINDEX_TIMER_D].CMP1xR = (uint16_t)mppt_output_v;

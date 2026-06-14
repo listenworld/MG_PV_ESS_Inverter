@@ -144,7 +144,7 @@ int main(void)
   /*-----------------------------设置故障阈值-----------------------------*/
 	Set_Fault_Threshold(ADC1_BUS_V, 58.0f); 	//母线电压过压阈值---comp1
 	Set_Fault_Threshold(ADC1_IL, 8.0f);     	//电感电流过流阈值---comp3
-	Set_Fault_Threshold(ADC2_BAT_I, 6.0f);   	//电池电流过流阈值---comp2
+	Set_Fault_Threshold(ADC2_BAT_I, 8.0f);   	//电池电流过流阈值---comp2
   
   /*-----------------------------初始化比较器-----------------------------*/
 	HAL_COMP_Start(&hcomp1); //启动比较器1---flt4
@@ -168,8 +168,8 @@ int main(void)
 	CTRL_Init();	
   Harmonic_Analyzer_Init(&harmonic_analyzer, 50, 20000, 50, FFT_WINDOW_HANNING); 
 	state_machine.flag_t.start_flag = 1;
-	state_machine.flag_t.grid_flag = 1;
-
+	state_machine.flag_t.grid_flag = 0;
+  state_machine.flag_t.PV_start_flag = 1; 
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -195,23 +195,28 @@ int main(void)
 
     Vofa_JustFloat_Send(
       sensor_data.BUS_V,
-      sensor_data.UO,
-      sensor_data.UG,
-      sensor_data.IL,
+//      sensor_data.UO,
+//      sensor_data.UG,
+//      sensor_data.IL,
       sensor_data.DC_TEMP,
 //      sensor_data.AC_TEMP,
-			harmonic_analyzer.result.THD,
+		// control_param.MPPT_V_set,
+      mppt_output_v,
+//			bat_output_v,
+			// (float)state_machine.current_state,
+//			control_param.BUS_V_set,
+//			bat_output_i,
+			// harmonic_analyzer.result.THD,
       sensor_data.BAT_V,
-      sensor_data.BAT_I
-      // sensor_data.PV_V,
-//      sensor_data.PV_I
-			// (float)state_machine.current_state
+      sensor_data.BAT_I,
+      sensor_data.PV_V,
+      sensor_data.PV_I,
 
 //       task_time
 //	  rms_UO.RMS_Value,
 //	  rms_UG.RMS_Value,
       // sogi_pll_UG.f
-      // sensor_data.PV_I * sensor_data.PV_V
+      sensor_data.PV_I * sensor_data.PV_V
       
       
       
@@ -307,7 +312,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
           }
         } 
 
-        if(state_machine.current_state == STATE_PV_START) 
+		    if(state_machine.flag_t.BUS_V_is_stable_flag == 1 && sensor_data.PV_V > 10.0f && state_machine.flag_t.PV_start_flag == 1)//母线电压稳定且光伏电压大于10V且光伏启动标志位为1 
         {
           	MPPT_REF_Loop_2Hz();		//更新MPPT参考电压
 
@@ -331,7 +336,7 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)//ADC规则组 50us
 			task_time = DWT_time_test(Inverter_Sync_Loop_20kHz);
 			// Inverter_Sync_Loop_20kHz();
 		}	
-		else if(state_machine.current_state == STATE_RUN || state_machine.current_state == STATE_PV_START)  
+		else if(state_machine.current_state == STATE_RUN)  
 		{
 			task_time = DWT_time_test(Inverter_Run_Loop_20kHz);
 			// Inverter_Run_Loop_20kHz();
@@ -341,7 +346,7 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)//ADC规则组 50us
 	else if (hadc == &hadc2)
 	{
 		ADC2_to_value();  
-		if(state_machine.current_state == STATE_BAT_START || state_machine.current_state == STATE_SYNC || state_machine.current_state == STATE_RUN || state_machine.current_state == STATE_PV_START)
+		if(state_machine.current_state == STATE_BAT_START || state_machine.current_state == STATE_SYNC || state_machine.current_state == STATE_RUN )
 		{
 			// task_time = DWT_time_test(Bat_Loop_20kHz);
 			Bat_Loop_20kHz();	//电池循环
@@ -353,8 +358,10 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)//ADC规则组 50us
 	else if (hadc == &hadc3)
 	{
 		ADC3_to_value();  
-		if(state_machine.current_state == STATE_PV_START)
+		if(state_machine.flag_t.BUS_V_is_stable_flag == 1 && sensor_data.PV_V > 10.0f && state_machine.flag_t.PV_start_flag == 1)//母线电压稳定且光伏电压大于10V且光伏启动标志位为1 
 		{
+			HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TD1OEN | HRTIM_OENR_TD2OEN; //重新使能输出--光伏
+
 			// task_time = DWT_time_test(MPPT_Loop_20kHz);
 			MPPT_Loop_20kHz();	//MPPT循环
 

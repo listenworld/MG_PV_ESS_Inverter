@@ -1,7 +1,7 @@
 Dependencies for Project 'MG_PV_ESS_Inverter', Target 'MG_PV_ESS_Inverter': (DO NOT MODIFY !)
 CompilerVersion: 5060960::V5.06 update 7 (build 960)::.\ARMCC
-F (startup_stm32g474xx.s)(0x6A2A9AE6)(--cpu Cortex-M4.fp.sp -g --apcs=interwork -I.\RTE\_MG_PV_ESS_Inverter-I"D:\Keil5 MDK\MDK_Packs\ARM\CMSIS\5.8.0\CMSIS\Core\Include"-I"D:\Keil5 MDK\MDK_Packs\Keil\STM32G4xx_DFP\1.5.0\Drivers\CMSIS\Device\ST\STM32G4xx\Include"--pd "__UVISION_VERSION SETA 536" --pd "_RTE_ SETA 1" --pd "STM32G474xx SETA 1" --pd "_RTE_ SETA 1"--list startup_stm32g474xx.lst --xref -o mg_pv_ess_inverter\startup_stm32g474xx.o --depend mg_pv_ess_inverter\startup_stm32g474xx.d)
-F (../Core/Src/main.c)(0x6A2B99C4)(--c99 -c --cpu Cortex-M4.fp.sp -g -O3 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32G4xx_HAL_Driver/Inc -I ../Drivers/STM32G4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32G4xx/Include -I ../Drivers/CMSIS/Include -I ../Middlewares/ST/ARM/DSP/Inc -I ../Public/Inc -I ../Private/Inc --no-multibyte-chars-I.\RTE\_MG_PV_ESS_Inverter-I"D:\Keil5 MDK\MDK_Packs\ARM\CMSIS\5.8.0\CMSIS\Core\Include"-I"D:\Keil5 MDK\MDK_Packs\Keil\STM32G4xx_DFP\1.5.0\Drivers\CMSIS\Device\ST\STM32G4xx\Include"-D__UVISION_VERSION="536" -D_RTE_ -DSTM32G474xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32G474xx-o mg_pv_ess_inverter\main.o --omf_browse mg_pv_ess_inverter\main.crf --depend mg_pv_ess_inverter\main.d)
+F (startup_stm32g474xx.s)(0x6A2D5536)(--cpu Cortex-M4.fp.sp -g --apcs=interwork -I.\RTE\_MG_PV_ESS_Inverter-I"D:\Keil5 MDK\MDK_Packs\ARM\CMSIS\5.8.0\CMSIS\Core\Include"-I"D:\Keil5 MDK\MDK_Packs\Keil\STM32G4xx_DFP\1.5.0\Drivers\CMSIS\Device\ST\STM32G4xx\Include"--pd "__UVISION_VERSION SETA 536" --pd "_RTE_ SETA 1" --pd "STM32G474xx SETA 1" --pd "_RTE_ SETA 1"--list startup_stm32g474xx.lst --xref -o mg_pv_ess_inverter\startup_stm32g474xx.o --depend mg_pv_ess_inverter\startup_stm32g474xx.d)
+F (../Core/Src/main.c)(0x6A2EA29F)(--c99 -c --cpu Cortex-M4.fp.sp -g -O3 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32G4xx_HAL_Driver/Inc -I ../Drivers/STM32G4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32G4xx/Include -I ../Drivers/CMSIS/Include -I ../Middlewares/ST/ARM/DSP/Inc -I ../Public/Inc -I ../Private/Inc --no-multibyte-chars-I.\RTE\_MG_PV_ESS_Inverter-I"D:\Keil5 MDK\MDK_Packs\ARM\CMSIS\5.8.0\CMSIS\Core\Include"-I"D:\Keil5 MDK\MDK_Packs\Keil\STM32G4xx_DFP\1.5.0\Drivers\CMSIS\Device\ST\STM32G4xx\Include"-D__UVISION_VERSION="536" -D_RTE_ -DSTM32G474xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32G474xx-o mg_pv_ess_inverter\main.o --omf_browse mg_pv_ess_inverter\main.crf --depend mg_pv_ess_inverter\main.d)
 I (../Core/Inc/main.h)(0x6A0EBB26)
 I (../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal.h)(0x6763A9EB)
 I (../Core/Inc/stm32g4xx_hal_conf.h)(0x6A086C33)
@@ -51,7 +51,7 @@ I (../Core/Inc/tim.h)(0x6A086839)
 I (../Core/Inc/usart.h)(0x6A002724)
 I (../Core/Inc/gpio.h)(0x69FF3039)
 I (../Public/Inc/DWT.h)(0x68BCA96D)
-I (../Private/Inc/CTRL.h)(0x6A2B96BC)
+I (../Private/Inc/CTRL.h)(0x6A2EA0E2)
 I (../Public/Inc/Sample.h)(0x69B530FD)
 I (../Middlewares/ST/ARM/DSP/Inc/arm_math.h)(0x67D7F342)
 I (D:\Keil5 MDK\ARM\ARMCC\include\string.h)(0x6025237E)
@@ -110,7 +110,7 @@ I (../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_tim.h)(0x6763A9EB)
 I (../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_tim_ex.h)(0x6763A9EB)
 I (../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_uart.h)(0x6763A9EB)
 I (../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_uart_ex.h)(0x6763A9EB)
-F (../Core/Src/adc.c)(0x6A1B3594)(--c99 -c --cpu Cortex-M4.fp.sp -g -O3 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32G4xx_HAL_Driver/Inc -I ../Drivers/STM32G4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32G4xx/Include -I ../Drivers/CMSIS/Include -I ../Middlewares/ST/ARM/DSP/Inc -I ../Public/Inc -I ../Private/Inc --no-multibyte-chars-I.\RTE\_MG_PV_ESS_Inverter-I"D:\Keil5 MDK\MDK_Packs\ARM\CMSIS\5.8.0\CMSIS\Core\Include"-I"D:\Keil5 MDK\MDK_Packs\Keil\STM32G4xx_DFP\1.5.0\Drivers\CMSIS\Device\ST\STM32G4xx\Include"-D__UVISION_VERSION="536" -D_RTE_ -DSTM32G474xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32G474xx-o mg_pv_ess_inverter\adc.o --omf_browse mg_pv_ess_inverter\adc.crf --depend mg_pv_ess_inverter\adc.d)
+F (../Core/Src/adc.c)(0x6A2D5533)(--c99 -c --cpu Cortex-M4.fp.sp -g -O3 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32G4xx_HAL_Driver/Inc -I ../Drivers/STM32G4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32G4xx/Include -I ../Drivers/CMSIS/Include -I ../Middlewares/ST/ARM/DSP/Inc -I ../Public/Inc -I ../Private/Inc --no-multibyte-chars-I.\RTE\_MG_PV_ESS_Inverter-I"D:\Keil5 MDK\MDK_Packs\ARM\CMSIS\5.8.0\CMSIS\Core\Include"-I"D:\Keil5 MDK\MDK_Packs\Keil\STM32G4xx_DFP\1.5.0\Drivers\CMSIS\Device\ST\STM32G4xx\Include"-D__UVISION_VERSION="536" -D_RTE_ -DSTM32G474xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32G474xx-o mg_pv_ess_inverter\adc.o --omf_browse mg_pv_ess_inverter\adc.crf --depend mg_pv_ess_inverter\adc.d)
 I (../Core/Inc/adc.h)(0x6A003816)
 I (../Core/Inc/main.h)(0x6A0EBB26)
 I (../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal.h)(0x6763A9EB)
@@ -278,7 +278,7 @@ I (../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_tim.h)(0x6763A9EB)
 I (../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_tim_ex.h)(0x6763A9EB)
 I (../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_uart.h)(0x6763A9EB)
 I (../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_uart_ex.h)(0x6763A9EB)
-F (../Core/Src/hrtim.c)(0x6A2A9AE3)(--c99 -c --cpu Cortex-M4.fp.sp -g -O3 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32G4xx_HAL_Driver/Inc -I ../Drivers/STM32G4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32G4xx/Include -I ../Drivers/CMSIS/Include -I ../Middlewares/ST/ARM/DSP/Inc -I ../Public/Inc -I ../Private/Inc --no-multibyte-chars-I.\RTE\_MG_PV_ESS_Inverter-I"D:\Keil5 MDK\MDK_Packs\ARM\CMSIS\5.8.0\CMSIS\Core\Include"-I"D:\Keil5 MDK\MDK_Packs\Keil\STM32G4xx_DFP\1.5.0\Drivers\CMSIS\Device\ST\STM32G4xx\Include"-D__UVISION_VERSION="536" -D_RTE_ -DSTM32G474xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32G474xx-o mg_pv_ess_inverter\hrtim.o --omf_browse mg_pv_ess_inverter\hrtim.crf --depend mg_pv_ess_inverter\hrtim.d)
+F (../Core/Src/hrtim.c)(0x6A2D54F5)(--c99 -c --cpu Cortex-M4.fp.sp -g -O3 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32G4xx_HAL_Driver/Inc -I ../Drivers/STM32G4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32G4xx/Include -I ../Drivers/CMSIS/Include -I ../Middlewares/ST/ARM/DSP/Inc -I ../Public/Inc -I ../Private/Inc --no-multibyte-chars-I.\RTE\_MG_PV_ESS_Inverter-I"D:\Keil5 MDK\MDK_Packs\ARM\CMSIS\5.8.0\CMSIS\Core\Include"-I"D:\Keil5 MDK\MDK_Packs\Keil\STM32G4xx_DFP\1.5.0\Drivers\CMSIS\Device\ST\STM32G4xx\Include"-D__UVISION_VERSION="536" -D_RTE_ -DSTM32G474xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32G474xx-o mg_pv_ess_inverter\hrtim.o --omf_browse mg_pv_ess_inverter\hrtim.crf --depend mg_pv_ess_inverter\hrtim.d)
 I (../Core/Inc/hrtim.h)(0x6A002724)
 I (../Core/Inc/main.h)(0x6A0EBB26)
 I (../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal.h)(0x6763A9EB)
@@ -1448,8 +1448,8 @@ I (../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_tim.h)(0x6763A9EB)
 I (../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_tim_ex.h)(0x6763A9EB)
 I (../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_uart.h)(0x6763A9EB)
 I (../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_uart_ex.h)(0x6763A9EB)
-F (..\Private\Src\CTRL.c)(0x6A2BA1C3)(--c99 -c --cpu Cortex-M4.fp.sp -g -O3 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32G4xx_HAL_Driver/Inc -I ../Drivers/STM32G4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32G4xx/Include -I ../Drivers/CMSIS/Include -I ../Middlewares/ST/ARM/DSP/Inc -I ../Public/Inc -I ../Private/Inc --no-multibyte-chars-I.\RTE\_MG_PV_ESS_Inverter-I"D:\Keil5 MDK\MDK_Packs\ARM\CMSIS\5.8.0\CMSIS\Core\Include"-I"D:\Keil5 MDK\MDK_Packs\Keil\STM32G4xx_DFP\1.5.0\Drivers\CMSIS\Device\ST\STM32G4xx\Include"-D__UVISION_VERSION="536" -D_RTE_ -DSTM32G474xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32G474xx-o mg_pv_ess_inverter\ctrl.o --omf_browse mg_pv_ess_inverter\ctrl.crf --depend mg_pv_ess_inverter\ctrl.d)
-I (../Private/Inc/CTRL.h)(0x6A2B96BC)
+F (..\Private\Src\CTRL.c)(0x6A2EA3B1)(--c99 -c --cpu Cortex-M4.fp.sp -g -O3 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32G4xx_HAL_Driver/Inc -I ../Drivers/STM32G4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32G4xx/Include -I ../Drivers/CMSIS/Include -I ../Middlewares/ST/ARM/DSP/Inc -I ../Public/Inc -I ../Private/Inc --no-multibyte-chars-I.\RTE\_MG_PV_ESS_Inverter-I"D:\Keil5 MDK\MDK_Packs\ARM\CMSIS\5.8.0\CMSIS\Core\Include"-I"D:\Keil5 MDK\MDK_Packs\Keil\STM32G4xx_DFP\1.5.0\Drivers\CMSIS\Device\ST\STM32G4xx\Include"-D__UVISION_VERSION="536" -D_RTE_ -DSTM32G474xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32G474xx-o mg_pv_ess_inverter\ctrl.o --omf_browse mg_pv_ess_inverter\ctrl.crf --depend mg_pv_ess_inverter\ctrl.d)
+I (../Private/Inc/CTRL.h)(0x6A2EA0E2)
 I (../Core/Inc/main.h)(0x6A0EBB26)
 I (../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal.h)(0x6763A9EB)
 I (../Core/Inc/stm32g4xx_hal_conf.h)(0x6A086C33)
@@ -1593,7 +1593,7 @@ I (../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_tim.h)(0x6763A9EB)
 I (../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_tim_ex.h)(0x6763A9EB)
 I (../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_uart.h)(0x6763A9EB)
 I (../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_uart_ex.h)(0x6763A9EB)
-I (../Private/Inc/CTRL.h)(0x6A2B96BC)
+I (../Private/Inc/CTRL.h)(0x6A2EA0E2)
 I (../Public/Inc/Sample.h)(0x69B530FD)
 I (../Middlewares/ST/ARM/DSP/Inc/arm_math.h)(0x67D7F342)
 I (D:\Keil5 MDK\ARM\ARMCC\include\string.h)(0x6025237E)
