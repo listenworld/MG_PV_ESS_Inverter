@@ -33,7 +33,7 @@ void CTRL_Init(void)
 	control_param.BAT_V_set = 0.0f;
 	control_param.BAT_I_set = 3.0f;
 	control_param.BUS_V_set = 50.0f;
-	control_param.MPPT_V_set = 0.0f;		//MPPT参考电压设置为20V	
+	control_param.MPPT_V_set = 0.0f;		//MPPT参考电压设置
 	control_param.MPPT_P = 0.0f;
 
 	control_param.Pref = 50.0f;
@@ -55,13 +55,14 @@ void CTRL_Init(void)
 
 
 	/* 初始化电池控制参数 */
-	PI_Position_Init(&pi_bat_v, 1.0f, 1.0f,0.00005f, -6.0f, 6.0f,-6.0f, 6.0f);
+	PI_Position_Init(&pi_bat_v, 1.0f, 1.0f,0.00005f, -5.0f, 5.0f,-5.0f, 5.0f);
 	PI_Position_Init(&pi_bat_i, 0.0055f, 7.0f,0.00005f, 0.0f, 0.95f,BAT_DUTY_MIN, BAT_DUTY_MAX);
 	
 	/* 初始化MPPT控制参数 */
-	PI_Position_Init(&pi_mppt_v, 0.001f, 0.1f,0.00005f, 0.0f, 0.95f,MPPT_DUTY_MIN, MPPT_DUTY_MAX);	
+	PI_Position_Init(&pi_mppt_v, 0.01f, 1.1f,0.00005f, 0.0f, 0.95f,MPPT_DUTY_MIN, MPPT_DUTY_MAX);	
 
 
+	
 	
 
 
@@ -135,7 +136,7 @@ void task_main(void)
 		/* 判断母线电压是否稳定 */
 		static uint16_t Bus_V_cnt = 0;
 
-		if(sensor_data.BUS_V > 48 && sensor_data.BUS_V < 52)		//母线电压达到目标值
+		if(sensor_data.BUS_V > 30 && sensor_data.BUS_V < 52)		//母线电压达到目标值//-------------测试需要修改
 		{
 			Bus_V_cnt++;
 			if(Bus_V_cnt > 500)
@@ -337,54 +338,53 @@ void MPPT_REF_Loop_2Hz(void)
 	static float mppt_step = 0.1f;
 	static float mppt_old_v = 0.0f, mppt_old_i = 0.0f;
 	
-	if(sensor_data.PV_V > 8)
-	{
-		float delta_v = sensor_data.PV_V - mppt_old_v;
-		float delta_i = sensor_data.PV_I - mppt_old_i;
+	
+	float delta_v = sensor_data.PV_V - mppt_old_v;
+	float delta_i = sensor_data.PV_I - mppt_old_i;
 
-		if(fabsf(delta_v) < 0.01f)
+	if(fabsf(delta_v) < 0.01f)
+	{
+		if(fabsf(delta_i) < 0.01f)
 		{
-			if(fabsf(delta_i) < 0.01f)
-			{
-				/* 不变 */
-			}
-			else
-			{
-				if(delta_i > 0.0f)
-				{
-					control_param.MPPT_V_set += mppt_step;
-				}
-				else
-				{
-					control_param.MPPT_V_set -= mppt_step;	
-				}
-			}
+			/* 不变 */
 		}
 		else
 		{
-			float num = delta_i * sensor_data.PV_V + sensor_data.PV_I * delta_v;
-			if((num > 0.0f && delta_v > 0.0f)||(num < 0.0f && delta_v < 0.0f))	
+			if(delta_i > 0.0f)
 			{
 				control_param.MPPT_V_set += mppt_step;
 			}
 			else
 			{
-				control_param.MPPT_V_set -= mppt_step;
-			}	
-		}		
-		mppt_old_v = sensor_data.PV_V;
-		mppt_old_i = sensor_data.PV_I;
-
-		if(control_param.MPPT_V_set > 22.0f)
-		{
-			control_param.MPPT_V_set = 22.0f;
+				control_param.MPPT_V_set -= mppt_step;	
+			}
 		}
-		else if(control_param.MPPT_V_set < 3.0f)
-		{
-			control_param.MPPT_V_set = 3.0f;	
-		}	
-	
 	}
+	else
+	{
+		float num = delta_i * sensor_data.PV_V + sensor_data.PV_I * delta_v;
+		if((num > 0.0f && delta_v > 0.0f)||(num < 0.0f && delta_v < 0.0f))	
+		{
+			control_param.MPPT_V_set += mppt_step;
+		}
+		else
+		{
+			control_param.MPPT_V_set -= mppt_step;
+		}	
+	}		
+	mppt_old_v = sensor_data.PV_V;
+	mppt_old_i = sensor_data.PV_I;
+
+	if(control_param.MPPT_V_set > 22.0f)
+	{
+		control_param.MPPT_V_set = 22.0f;
+	}
+	else if(control_param.MPPT_V_set < 10.0f)
+	{
+		control_param.MPPT_V_set = 10.0f;	
+	}	
+
+
 	
 }
 
@@ -398,16 +398,14 @@ void MPPT_Loop_20kHz(void)
 {
 	// MPPT循环
 
-	if(sensor_data.PV_V > 8)
-	{
 
-		float mppt_err_v = sensor_data.PV_V - control_param.MPPT_V_set;	
-		mppt_output_v = PI_Position_Update(&pi_mppt_v, mppt_err_v);
+	float mppt_err_v = sensor_data.PV_V - control_param.MPPT_V_set;	
+	mppt_output_v = PI_Position_Update(&pi_mppt_v, mppt_err_v);
 
-		mppt_output_v = mppt_output_v * HRTIM_MPPT_ARR;
-		HRTIM1->sTimerxRegs[HRTIM_TIMERINDEX_TIMER_D].CMP1xR = (uint16_t)mppt_output_v;
+	mppt_output_v = mppt_output_v * HRTIM_MPPT_ARR;
+	HRTIM1->sTimerxRegs[HRTIM_TIMERINDEX_TIMER_D].CMP1xR = (uint16_t)mppt_output_v;
 
-	}
+
 	
 
 }

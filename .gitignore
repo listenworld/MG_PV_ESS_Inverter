@@ -1,0 +1,35 @@
+# ==================== Keil MDK (uVision) ====================
+# uVision 项目文件（用户相关配置忽略，基础文件保留）
+*.uvguix.*
+*.uvgui.*
+
+
+
+*.o
+*.obj
+*.elf
+*.hex
+*.bin
+*.map
+*.lst
+*.d
+*.dep
+*.axf
+*.iex
+*.dbg
+*.crf
+*.htm
+*.lnp
+*.sct
+
+
+
+# ==================== 构建输出目录 ====================
+# 忽略任意路径下的构建目录
+# **/Objects/
+# **/Listings/
+# **/Output/
+# **/Build/
+# **/Debug/
+# **/Release/
+
