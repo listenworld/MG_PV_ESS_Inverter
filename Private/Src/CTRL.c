@@ -136,7 +136,7 @@ void task_main(void)
 		/* 判断母线电压是否稳定 */
 		static uint16_t Bus_V_cnt = 0;
 
-		if(sensor_data.BUS_V > 30 && sensor_data.BUS_V < 52)		//母线电压达到目标值//-------------测试需要修改
+		if(sensor_data.BUS_V > 48 && sensor_data.BUS_V < 52)		//母线电压达到目标值//-------------测试需要修改
 		{
 			Bus_V_cnt++;
 			if(Bus_V_cnt > 500)
