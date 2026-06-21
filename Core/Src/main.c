@@ -340,7 +340,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
     		cnt_500ms = 0;	
     	}
   	}
-	if(htim->Instance==TIM2)
+	if(htim->Instance==TIM3)
 	{
 		
 	}

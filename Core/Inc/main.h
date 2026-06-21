@@ -69,6 +69,10 @@ void Error_Handler(void);
 #define ADC_DC_TEMP_GPIO_Port GPIOA
 #define ADC_BUS_V_Pin GPIO_PIN_1
 #define ADC_BUS_V_GPIO_Port GPIOA
+#define ESP_EN_Pin GPIO_PIN_4
+#define ESP_EN_GPIO_Port GPIOA
+#define ESP_RST_Pin GPIO_PIN_5
+#define ESP_RST_GPIO_Port GPIOA
 #define ADC_BAT_V_Pin GPIO_PIN_6
 #define ADC_BAT_V_GPIO_Port GPIOA
 #define ADC_BAT_I_Pin GPIO_PIN_7
@@ -77,6 +81,12 @@ void Error_Handler(void);
 #define ADC_PV_V_GPIO_Port GPIOB
 #define ADC_PV_I_Pin GPIO_PIN_1
 #define ADC_PV_I_GPIO_Port GPIOB
+#define LCD_RESET_Pin GPIO_PIN_11
+#define LCD_RESET_GPIO_Port GPIOD
+#define LCD_TE_Pin GPIO_PIN_13
+#define LCD_TE_GPIO_Port GPIOD
+#define LCD_RST_Pin GPIO_PIN_12
+#define LCD_RST_GPIO_Port GPIOA
 #define RELAY_Pin GPIO_PIN_10
 #define RELAY_GPIO_Port GPIOC
 #define FAN_Pin GPIO_PIN_3

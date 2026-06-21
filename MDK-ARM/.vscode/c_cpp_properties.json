@@ -17,8 +17,7 @@
                 "e:\\Desktop\\Integrate project\\MG_PV_ESS_Inverter\\Core\\Src",
                 "e:\\Desktop\\Integrate project\\MG_PV_ESS_Inverter\\Drivers\\STM32G4xx_HAL_Driver\\Src",
                 "e:\\Desktop\\Integrate project\\MG_PV_ESS_Inverter\\Private\\Src",
-                "e:\\Desktop\\Integrate project\\MG_PV_ESS_Inverter\\Public\\Src",
-                "e:\\Desktop\\Integrate project\\MG_PV_ESS_Inverter\\Middlewares\\ST\\ARM\\DSP\\Lib"
+                "e:\\Desktop\\Integrate project\\MG_PV_ESS_Inverter\\Public\\Src"
             ],
             "defines": [
                 "USE_HAL_DRIVER",
