@@ -105,7 +105,7 @@ void LCD_Set_Window(u16 sx,u16 sy,u16 width,u16 height)
 }
 
 // 在文件开头声明DMA句柄（CubeMX生成的，去 main.c 或 dma.c 找实际名字）
-extern DMA_HandleTypeDef hdma_memtomem_dma1_channel4;  // 根据CubeMX生成的名字修改
+extern DMA_HandleTypeDef hdma_memtomem_dma1_channel1;  // 根据CubeMX生成的名字修改
 
 /**
  * @brief  通过FMC+DMA批量写入数据
@@ -123,13 +123,13 @@ void LCD_WriteData_Buffer(const uint8_t *data, uint32_t size)
     // 源地址: data（像素数组）
     // 目标地址: &LCD_DATA_ADDR（FMC数据端口地址）
     // 传输数量: size/2（因为是16位传输）
-    HAL_DMA_Start(&hdma_memtomem_dma1_channel4, 
+    HAL_DMA_Start(&hdma_memtomem_dma1_channel1, 
                   (uint32_t)data,               // 源地址
                   (uint32_t)&LCD_DATA_ADDR,     // 目标地址
                   size / 2);                    // 传输次数
     
     // 步骤3: 等待传输完成
-    while(HAL_DMA_GetState(&hdma_memtomem_dma1_channel4) != HAL_DMA_STATE_READY);
+    while(HAL_DMA_GetState(&hdma_memtomem_dma1_channel1) != HAL_DMA_STATE_READY);
     
 }
 

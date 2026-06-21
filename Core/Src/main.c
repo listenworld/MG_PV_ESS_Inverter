@@ -197,6 +197,7 @@ int main(void)
   lv_port_disp_init();
   lv_port_indev_init();
 	
+	user_chart2_create();
 //	HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TD1OEN | HRTIM_OENR_TD2OEN; //重新使能输出--光伏
 //  HRTIM1->sTimerxRegs[HRTIM_TIMERINDEX_TIMER_D].CMP1xR = 3000;
 
@@ -356,11 +357,11 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
   	}
 	if(htim->Instance==TIM3)
 	{
-		
+		lv_timer_handler();
 	}
 	if(htim->Instance==TIM7)
 	{
-		
+
 	}
 
 }
