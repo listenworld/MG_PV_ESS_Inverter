@@ -23,9 +23,11 @@
 #include "dac.h"
 #include "dma.h"
 #include "hrtim.h"
+#include "i2c.h"
 #include "tim.h"
 #include "usart.h"
 #include "gpio.h"
+#include "fmc.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -119,6 +121,11 @@ int main(void)
   MX_COMP3_Init();
   MX_DAC1_Init();
   MX_DAC3_Init();
+  MX_FMC_Init();
+  MX_I2C4_Init();
+  MX_TIM2_Init();
+  MX_TIM3_Init();
+  MX_TIM7_Init();
   /* USER CODE BEGIN 2 */
   /*-----------------------------初始化风扇------------------------------*/
 	HAL_GPIO_WritePin(FAN_GPIO_Port,FAN_Pin,GPIO_PIN_RESET);//风扇默认关闭  
@@ -127,7 +134,10 @@ int main(void)
   /*-----------------------------初始化DWT------------------------------*/
   DWT_Init();
   /*-----------------------------初始化定时器-----------------------------*/
+	HAL_TIM_Base_Start_IT(&htim2);
+	HAL_TIM_Base_Start_IT(&htim3);
 	HAL_TIM_Base_Start_IT(&htim6);
+	HAL_TIM_Base_Start_IT(&htim7);
   /*-----------------------------初始化ADC-------------------------------*/
 	HAL_ADCEx_Calibration_Start(&hadc1,ADC_SINGLE_ENDED);		//ADC1校准
 	HAL_ADC_Start_DMA(&hadc1,(uint32_t*)AD1_Buf,4);				//开启ADC1的DMA模式	
@@ -170,7 +180,9 @@ int main(void)
 	state_machine.flag_t.start_flag = 1;
 	state_machine.flag_t.grid_flag = 0;
   state_machine.flag_t.PV_start_flag = 1; 
-	
+	/*-----------------------------初始化背光PWM-----------------------------*/
+		HAL_TIM_PWM_Start(&htim2,TIM_CHANNEL_4);
+  __HAL_TIM_SetCompare(&htim2,TIM_CHANNEL_4,4000);          //0-8500
 //	HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TD1OEN | HRTIM_OENR_TD2OEN; //重新使能输出--光伏
 //  HRTIM1->sTimerxRegs[HRTIM_TIMERINDEX_TIMER_D].CMP1xR = 3000;
 
@@ -328,6 +340,14 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
     		cnt_500ms = 0;	
     	}
   	}
+	if(htim->Instance==TIM2)
+	{
+		
+	}
+	if(htim->Instance==TIM7)
+	{
+		
+	}
 
 }
 
