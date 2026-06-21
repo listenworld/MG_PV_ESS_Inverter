@@ -36,7 +36,15 @@
 #include "UART.h"
 #include "PID.h"
 #include "FFT.h"
-
+#include "LCD.h"
+#include "ctp.h"
+#include "IIC.h"
+#include "touch.h"
+#include "math.h"
+#include "lvgl.h"
+#include "lv_port_disp_template.h"
+#include "lv_port_indev.h"
+#include "user_update.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -183,6 +191,12 @@ int main(void)
 	/*-----------------------------初始化背光PWM-----------------------------*/
 		HAL_TIM_PWM_Start(&htim2,TIM_CHANNEL_4);
   __HAL_TIM_SetCompare(&htim2,TIM_CHANNEL_4,4000);          //0-8500
+	/*-----------------------------初始化驱动芯片和lvgl-----------------------------*/
+	FT6336_Init();
+	lv_init();
+  lv_port_disp_init();
+  lv_port_indev_init();
+	
 //	HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TD1OEN | HRTIM_OENR_TD2OEN; //重新使能输出--光伏
 //  HRTIM1->sTimerxRegs[HRTIM_TIMERINDEX_TIMER_D].CMP1xR = 3000;
 
