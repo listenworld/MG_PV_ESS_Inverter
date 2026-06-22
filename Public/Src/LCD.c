@@ -3,6 +3,7 @@
 #include "LCD_font.h" 
 #include "string.h"
 
+
 //LCD的画笔颜色和背景色	   
 u16 POINT_COLOR=0x0000;	//画笔颜色
 u16 BACK_COLOR=0xFFFF;  //背景色 
@@ -878,6 +879,27 @@ void lcd_draw_bline(u16 x1, u16 y1, u16 x2, u16 y2,u8 size,u16 color)
 		} 
 	}  
 }
+// ============================================================================
+// lvgl 封装函数 
+// ============================================================================
+extern TIM_HandleTypeDef htim2;
+extern TIM_HandleTypeDef htim6;
+
+void lvgl_turn_on()
+{
+	/*-----------------------------初始化背光PWM-----------------------------*/
+		HAL_TIM_PWM_Start(&htim2,TIM_CHANNEL_4);
+  __HAL_TIM_SetCompare(&htim2,TIM_CHANNEL_4,4000);          //0-8500
+	/*-----------------------------初始化驱动芯片和lvgl-----------------------------*/
+	FT6336_Init();
+	lv_init();
+  lv_port_disp_init();
+  lv_port_indev_init();
+	user_chart2_create();
+}
+
+
+
 
 // ============================================================================
 // TouchGFX 驱动对接函数 (如果需要对接 TouchGFX，请保留；否则可删)

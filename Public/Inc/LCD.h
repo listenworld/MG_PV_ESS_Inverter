@@ -2,7 +2,11 @@
 #define __LCD_H		
 
 #include "stm32g4xx_hal.h"               // Device header
-
+#include "lvgl.h"
+#include "lv_port_disp_template.h"
+#include "lv_port_indev.h"
+#include "user_update.h"
+#include "ctp.h"
 
 
 
@@ -134,7 +138,7 @@ u16 LCD_ReadPoint(u16 x,u16 y);//��ȡָ��������ɫ
 void LCD_WR_REG(u16 data);
 void LCD_WR_DATA(u16 data);
 
-
+void lvgl_turn_on(void);
 extern uint8_t current_lcd_dir; // ��¼��ǰLCD�ľ�ȷ��ת����
 
 #endif

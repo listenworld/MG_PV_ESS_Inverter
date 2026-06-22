@@ -183,16 +183,10 @@ int main(void)
 	state_machine.flag_t.start_flag = 1;
 	state_machine.flag_t.grid_flag = 0;
   state_machine.flag_t.PV_start_flag = 1; 
-	/*-----------------------------初始化背光PWM-----------------------------*/
-		HAL_TIM_PWM_Start(&htim2,TIM_CHANNEL_4);
-  __HAL_TIM_SetCompare(&htim2,TIM_CHANNEL_4,4000);          //0-8500
-	/*-----------------------------初始化驱动芯片和lvgl-----------------------------*/
-	FT6336_Init();
-	lv_init();
-  lv_port_disp_init();
-  lv_port_indev_init();
+	/*-----------------------------启动lvgl初始化-----------------------------*/
+	lvgl_turn_on();
 	
-	user_chart2_create();
+	
 //	HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TD1OEN | HRTIM_OENR_TD2OEN; //重新使能输出--光伏
 //  HRTIM1->sTimerxRegs[HRTIM_TIMERINDEX_TIMER_D].CMP1xR = 3000;
 
@@ -324,7 +318,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 		
 		if(++cnt_5ms >= 5)			//200Hz
 		{
-			lv_timer_handler();
+			lv_timer_handler();//给予lvgl画面处理和刷新时间
 			
     		cnt_5ms = 0;				
 		}
