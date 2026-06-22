@@ -132,8 +132,6 @@ int main(void)
   MX_FMC_Init();
   MX_I2C4_Init();
   MX_TIM2_Init();
-  MX_TIM3_Init();
-  MX_TIM7_Init();
   /* USER CODE BEGIN 2 */
   /*-----------------------------初始化风扇------------------------------*/
 	HAL_GPIO_WritePin(FAN_GPIO_Port,FAN_Pin,GPIO_PIN_RESET);//风扇默认关闭  
@@ -142,10 +140,7 @@ int main(void)
   /*-----------------------------初始化DWT------------------------------*/
   DWT_Init();
   /*-----------------------------初始化定时器-----------------------------*/
-	HAL_TIM_Base_Start_IT(&htim2);
-	HAL_TIM_Base_Start_IT(&htim3);
 	HAL_TIM_Base_Start_IT(&htim6);
-	HAL_TIM_Base_Start_IT(&htim7);
   /*-----------------------------初始化ADC-------------------------------*/
 	HAL_ADCEx_Calibration_Start(&hadc1,ADC_SINGLE_ENDED);		//ADC1校准
 	HAL_ADC_Start_DMA(&hadc1,(uint32_t*)AD1_Buf,4);				//开启ADC1的DMA模式	
@@ -319,12 +314,23 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 {
 	if(htim->Instance==TIM6)		//1ms
   {
+    static uint16_t cnt_5ms = 0;		
     static uint16_t cnt_100ms = 0;
     static uint16_t cnt_500ms = 0;
     static uint16_t cnt_60s = 0;
     
     task_main();	//主任务循环状态机
 
+		
+		if(++cnt_5ms >= 5)			//200Hz
+		{
+			lv_timer_handler();
+			
+    		cnt_5ms = 0;				
+		}
+		
+		
+		
 		if(++cnt_100ms >= 100)			//10Hz
     	{
         sensor_data.DC_TEMP = adc_to_temperature(AD2_Buf[ADC2_DC_TEMP]);
@@ -355,14 +361,6 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
     		cnt_500ms = 0;	
     	}
   	}
-	if(htim->Instance==TIM3)
-	{
-		lv_timer_handler();
-	}
-	if(htim->Instance==TIM7)
-	{
-
-	}
 
 }
 
