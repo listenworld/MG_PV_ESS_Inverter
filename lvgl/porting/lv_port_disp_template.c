@@ -133,7 +133,7 @@ void disp_disable_update(void)
 //    lv_display_flush_ready(disp_drv);
 //}
 
-extern DMA_HandleTypeDef hdma_memtomem_dma1_channel1;  // 根据CubeMX生成的名字修改
+extern DMA_HandleTypeDef hdma_memtomem_dma1_channel4;  // 根据CubeMX生成的名字修改
 
 static void disp_flush(lv_display_t *disp_drv, const lv_area_t *area, uint8_t *px_map)
 {
@@ -144,21 +144,21 @@ static void disp_flush(lv_display_t *disp_drv, const lv_area_t *area, uint8_t *p
     LCD_WriteRAM_Prepare();
     
     // 启动DMA
-    HAL_DMA_Start(&hdma_memtomem_dma1_channel1,
+    HAL_DMA_Start(&hdma_memtomem_dma1_channel4,
                   (uint32_t)px_map,
                   (uint32_t)&LCD_DATA_ADDR,
                   w * h);
     
 	 // 等待传输完成
    // 等硬件标志位，不等HAL状态
-    while(!(DMA1->ISR & DMA_ISR_TCIF1)) {}
+    while(!(DMA1->ISR & DMA_ISR_TCIF4)) {}
     
     // 清硬件标志
-    DMA1->IFCR = DMA_IFCR_CTCIF1;
+    DMA1->IFCR = DMA_IFCR_CTCIF4;
     
     // 强制重置HAL状态
-    hdma_memtomem_dma1_channel1.State = HAL_DMA_STATE_READY;
-    hdma_memtomem_dma1_channel1.Lock = HAL_UNLOCKED;
+    hdma_memtomem_dma1_channel4.State = HAL_DMA_STATE_READY;
+    hdma_memtomem_dma1_channel4.Lock = HAL_UNLOCKED;
 			
 //		lv_display_flush_ready(lv_display_get_default());
     lv_display_flush_ready(disp_drv);
