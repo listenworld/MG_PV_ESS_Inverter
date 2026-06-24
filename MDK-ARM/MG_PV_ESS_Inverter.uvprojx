@@ -6076,11 +6076,6 @@
           <GroupName>ui</GroupName>
           <Files>
             <File>
-              <FileName>noto_sans_sc_16.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>.\ui\noto_sans_sc_16.c</FilePath>
-            </File>
-            <File>
               <FileName>noto_sans_sc_24.c</FileName>
               <FileType>1</FileType>
               <FilePath>.\ui\noto_sans_sc_24.c</FilePath>
@@ -6094,6 +6089,16 @@
               <FileName>user_update.h</FileName>
               <FileType>5</FileType>
               <FilePath>.\ui\user_update.h</FilePath>
+            </File>
+            <File>
+              <FileName>noto_sans_sc_14.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\ui\noto_sans_sc_14.c</FilePath>
+            </File>
+            <File>
+              <FileName>noto_sans_sc_16.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\ui\noto_sans_sc_16.c</FilePath>
             </File>
           </Files>
         </Group>
