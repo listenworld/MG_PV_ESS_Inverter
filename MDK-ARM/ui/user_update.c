@@ -567,7 +567,7 @@ static void btn_output_event_cb2(lv_event_t * e)
 // SET 按钮的触发事件
 static void btn_set_event_cb2(lv_event_t * e)
 {
-    lv_label_set_text_fmt(label_set_val, " 指定功率: %d w", power_val);
+    lv_label_set_text_fmt(label_set_val, " Power: %d w", power_val);
 }
 
 // FFT按钮触发的事件
