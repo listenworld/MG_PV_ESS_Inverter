@@ -885,7 +885,7 @@ void lcd_draw_bline(u16 x1, u16 y1, u16 x2, u16 y2,u8 size,u16 color)
 extern TIM_HandleTypeDef htim2;
 extern TIM_HandleTypeDef htim6;
 
-void lvgl_turn_on()
+void lvgl_turn_on(void)
 {
 	/*-----------------------------初始化背光PWM-----------------------------*/
 		HAL_TIM_PWM_Start(&htim2,TIM_CHANNEL_4);

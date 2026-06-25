@@ -2,13 +2,13 @@
 #define __TOUCH_H__
 
 #include "main.h"       
-#include "ctp.h"        // �������������
+#include "ctp.h"        // 引入电容屏驱动
 
-#define TP_PRES_DOWN 0x80  // ����������	  
-#define TP_CATH_PRES 0x40  // �а��������� 
-#define CT_MAX_TOUCH  5    // ������֧�ֵĵ���,�̶�Ϊ5��
+#define TP_PRES_DOWN 0x80  // 触屏被按下	  
+#define TP_CATH_PRES 0x40  // 有按键按下了 
+#define CT_MAX_TOUCH  5    // 电容屏支持的点数,固定为5点
 
-// �������������ṹ��
+// 触摸屏控制器结构体
 typedef struct
 {
 	uint8_t (*init)(void);			
@@ -22,22 +22,22 @@ typedef struct
 	float yfac;
 	int16_t xoff;
 	int16_t yoff;	   
-	uint8_t touchtype; // b7:0������, 1������; b0:0����, 1����
+	uint8_t touchtype; // b7:0电阻屏, 1电容屏; b0:0竖屏, 1横屏
 }_m_tp_dev;
 
 extern _m_tp_dev tp_dev;	 
 
 // ==========================================
-// ������������� (��Ϊ����ԭ�������ͨ������������ʹ��)
+// 虚拟电阻屏引脚 (仅为了让原代码编译通过，电容屏不使用)
 // ==========================================
 extern uint8_t dummy_io;
-#define TPEN  1   // �����ж����ţ���פ�ߵ�ƽ��ʾ�޴���
-#define TSDO  1   // ���� MISO
+#define TPEN  1   // 虚拟中断引脚，常驻高电平表示无触摸
+#define TSDO  1   // 虚拟 MISO
 #define TSDI  dummy_io
 #define TCLK  dummy_io
 #define TCS   dummy_io
    
-// ��������
+// 函数声明
 void TP_Write_Byte(uint8_t num);						
 uint16_t TP_Read_AD(uint8_t CMD);							
 uint16_t TP_Read_XOY(uint8_t xy);							

@@ -10,8 +10,8 @@
  *      INCLUDES
  *********************/
 #include "lv_port_indev.h"
-#include "e:\Desktop\LCD2\public\touch.h"
-#include "e:\Desktop\LCD2\lvgl\lvgl.h"
+#include "..\..\public\Inc\touch.h"
+#include "..\..\lvgl\lvgl.h"
 
 /*********************
  *      DEFINES

@@ -3,28 +3,28 @@
 #include "stdlib.h"
 #include "math.h"
 
-uint8_t dummy_io = 0; // ���ͷ�ļ�����������ʹ��
+uint8_t dummy_io = 0; // 配合头文件的虚拟引脚使用
 
-// ��ʼ�������ṹ��
+// 初始化触摸结构体
 _m_tp_dev tp_dev=
 {
 	TP_Init,
 	TP_Scan,
 	TP_Adjust,
-	{0}, // x�����ʼ��
-	{0}, // y�����ʼ��
+	{0}, // x数组初始化
+	{0}, // y数组初始化
 	0,
 	0,
 	0,
 	0,	  	 		
 	0,
-	0x80, // ��Ҫ�޸ģ�Ĭ�� touchtype Ϊ 0x80 (������)������Ῠ�ڵ�����У׼��	  	 		
+	0x80, // 重要修改：默认 touchtype 为 0x80 (电容屏)，否则会卡在电阻屏校准！	  	 		
 };					
 
 uint8_t CMD_RDX=0XD0;
 uint8_t CMD_RDY=0X90;
 
-// �ṩһ���򵥵�΢����ʱ���������������������ʹ��
+// 提供一个简单的微秒延时函数，供电阻屏代码编译使用
 void delay_us(uint32_t us)
 {
     uint32_t delay = (HAL_RCC_GetHCLKFreq() / 4000000 * us);
@@ -32,7 +32,7 @@ void delay_us(uint32_t us)
 }
 
 // ----------------------------------------------------------------------
-// ����Ϊ���������룬Ϊ�˱���ԭ�ļ��ṹ����δ��ɾ������ʵ�������в������
+// 以下为电阻屏代码，为了保持原文件结构完整未做删除，但实际运行中不会调用
 // ----------------------------------------------------------------------
 void TP_Write_Byte(uint8_t num)    
 {  
@@ -132,7 +132,7 @@ uint8_t TP_Read_XY2(uint16_t *x, uint16_t *y)
 }  
 		  
 // ----------------------------------------------------------------------
-// �� LCD �йصĺ���
+// 与 LCD 有关的函数
 // ----------------------------------------------------------------------
 void TP_Drow_Touch_Point(uint16_t x, uint16_t y, uint16_t color)
 {
@@ -155,16 +155,16 @@ void TP_Draw_Big_Point(uint16_t x, uint16_t y, uint16_t color)
 	LCD_DrawPoint(x+1,y+1);	 	  	
 }						  
 		  
-// ����ɨ��
+// 触摸扫描
 uint8_t TP_Scan(uint8_t tp)
 {			   
-    // �ж�����ǵ�������ֱ�ӵ��� FT6336 ��ɨ�躯��
+    // 判断如果是电容屏，直接调用 FT6336 的扫描函数
     if(tp_dev.touchtype & 0x80)
     {
         return FT6336_Scan(tp);
     }
     
-    // ����Ϊ�������߼� (ʵ�ʲ���ִ��)
+    // 以下为电阻屏逻辑 (实际不会执行)
 	if(TPEN==0)
 	{
 		if(tp)TP_Read_XY2(&tp_dev.x[0],&tp_dev.y[0]);
@@ -206,16 +206,16 @@ uint8_t TP_Scan(uint8_t tp)
 //	tempbuf[12]=tp_dev.touchtype;
 //	temp=0X0B;
 //	tempbuf[13]=temp;
-//	W25QX_Write_Page(tempbuf, SAVE_ADDR_BASE, 14); // ����������ֲ�� Flash ������
+//	W25QX_Write_Page(tempbuf, SAVE_ADDR_BASE, 14); // 适配了新移植的 Flash 函数名
 //}
 
 //uint8_t TP_Get_Adjdata(void)
 //{					  
 //	int32_t tempfac;
 //	uint8_t tempbufa[14];
-//	if(W25QX_Flash_ReadID()==W25Q32 || W25QX_Flash_ReadID()==W25Q64) // �������64M Flash
+//	if(W25QX_Flash_ReadID()==W25Q32 || W25QX_Flash_ReadID()==W25Q64) // 兼容你的64M Flash
 //	{
-//		W25QX_Read(tempbufa,SAVE_ADDR_BASE,14); // ����������ֲ�� Flash ������
+//		W25QX_Read(tempbufa,SAVE_ADDR_BASE,14); // 适配了新移植的 Flash 函数名
 //		tempfac=tempbufa[13];	
 //		LCD_Clear(WHITE);
 //		if(tempfac==0X0B)	
@@ -246,37 +246,37 @@ uint8_t* const TP_REMIND_MSG_TBL=(uint8_t*)"Please use the stylus click the cros
  					  
 void TP_Adj_Info_Show(uint16_t x0,uint16_t y0,uint16_t x1,uint16_t y1,uint16_t x2,uint16_t y2,uint16_t x3,uint16_t y3,uint16_t fac)
 {	  
-    // Ϊ�˲��������˺����ڵ��õ� LCD_ShowString �� LCD_ShowNum �����ھ��棬��ȷ�� lcd.h ���Ѷ���
+    // 为了不报错，此函数内调用的 LCD_ShowString 和 LCD_ShowNum 若存在警告，请确保 lcd.h 中已定义
 	POINT_COLOR=RED;
 	LCD_ShowString(40,160,lcddev.width,lcddev.height,16,(uint8_t*)"x1:");
-	// ... (ʡ�Բ����ַ�����ʾ�����̳��ȣ���ԭ���߼�һ��)
+	// ... (省略部分字符串显示以缩短长度，与原版逻辑一致)
  	LCD_ShowNum(40+56,240,fac,3,16); 	
 }
 		 
 void TP_Adjust(void)
 {								 
-    // ��������ִ��У׼��ֱ�ӷ���
+    // 电容屏不执行校准，直接返回
     if(tp_dev.touchtype & 0x80) return;
     
-    // ... ԭ������У׼�߼�����������̫���Ҳ��ᱻִ�У�������������������� #if 0 ע�͵�������������ݣ�
+    // ... 原电阻屏校准逻辑保留（代码太长且不会被执行，如果编译器报错，请用 #if 0 注释掉这个函数的内容）
 }	 
 	    
 // ==========================================
-// ���ģ���������ʼ��
+// 核心：触摸屏初始化
 // ==========================================
 uint8_t TP_Init(void)
 {
     
-    // ע�⣺�޸���ԭ�� && 0x80 ���﷨���󣬸�Ϊ & 0x80
-	if(tp_dev.touchtype & 0X80)	 	// ����ǵ�����
+    // 注意：修复了原本 && 0x80 的语法错误，改为 & 0x80
+	if(tp_dev.touchtype & 0X80)	 	// 如果是电容屏
 	{
-		FT6336_Init();                  // ���� I2C ����оƬ��ʼ��
-		tp_dev.scan = FT6336_Scan;		// ����ָ���
+		FT6336_Init();                  // 调用 I2C 触摸芯片初始化
+		tp_dev.scan = FT6336_Scan;		// 函数指针绑定
 		return 0;
 	}
 //    else
 //	{
-//        // ��������ʼ���߼� (���Ӳ�������ߵ�����)
+//        // 电阻屏初始化逻辑 (你的硬件不会走到这里)
 //		TP_Read_XY(&tp_dev.x[0],&tp_dev.y[0]);
 //		W25QX_Init();
 //		LCD_Clear(WHITE);
@@ -290,4 +290,3 @@ uint8_t TP_Init(void)
 //	}
 //	return 1; 									 
 }
-
