@@ -20,6 +20,8 @@
 
 *.uvguix.*
 *.uvgui.*
+*.uvoptx
+*.uvprojx
 
 
 MG_PV_ESS_Inverter/
