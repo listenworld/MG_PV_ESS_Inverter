@@ -72,23 +72,23 @@ ARM Macro Assembler    Page 2
    43 00000600         ;   <o>  Heap Size (in Bytes) <0x0-0xFFFFFFFF:8>
    44 00000600         ; </h>
    45 00000600         
-   46 00000600 00001200 
+   46 00000600 00001100 
                        Heap_Size
-                               EQU              0x1200
+                               EQU              0x1100
    47 00000600         
    48 00000600                 AREA             HEAP, NOINIT, READWRITE, ALIGN=
 3
    49 00000000         __heap_base
    50 00000000         Heap_Mem
                                SPACE            Heap_Size
-   51 00001200         __heap_limit
-   52 00001200         
-   53 00001200                 PRESERVE8
-   54 00001200                 THUMB
-   55 00001200         
-   56 00001200         
-   57 00001200         ; Vector Table Mapped to Address 0 at Reset
-   58 00001200                 AREA             RESET, DATA, READONLY
+   51 00001100         __heap_limit
+   52 00001100         
+   53 00001100                 PRESERVE8
+   54 00001100                 THUMB
+   55 00001100         
+   56 00001100         
+   57 00001100         ; Vector Table Mapped to Address 0 at Reset
+   58 00001100                 AREA             RESET, DATA, READONLY
    59 00000000                 EXPORT           __Vectors
    60 00000000                 EXPORT           __Vectors_End
    61 00000000                 EXPORT           __Vectors_Size
@@ -816,7 +816,7 @@ ARM Macro Assembler    Page 13
               00000000 
               00000000 
               00000600 
-              00001200 
+              00001100 
               00000000 
 Command Line: --debug --xref --diag_suppress=9931 --cpu=Cortex-M4.fp.sp --apcs=
 interwork --depend=mg_pv_ess_inverter\startup_stm32g474xx.d -omg_pv_ess_inverte
@@ -887,7 +887,7 @@ Symbol: __heap_base
    Uses
       None
 Comment: __heap_base unused
-__heap_limit 00001200
+__heap_limit 00001100
 
 Symbol: __heap_limit
    Definitions
@@ -2067,7 +2067,7 @@ Comment: __user_initial_stackheap used once
 ARM Macro Assembler    Page 1 Alphabetic symbol ordering
 Absolute symbols
 
-Heap_Size 00001200
+Heap_Size 00001100
 
 Symbol: Heap_Size
    Definitions
