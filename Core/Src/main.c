@@ -23,9 +23,11 @@
 #include "dac.h"
 #include "dma.h"
 #include "hrtim.h"
+#include "i2c.h"
 #include "tim.h"
 #include "usart.h"
 #include "gpio.h"
+#include "fmc.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -34,7 +36,15 @@
 #include "UART.h"
 #include "PID.h"
 #include "FFT.h"
-
+#include "LCD.h"
+#include "ctp.h"
+#include "IIC.h"
+#include "touch.h"
+#include "math.h"
+#include "lvgl.h"
+#include "lv_port_disp_template.h"
+#include "lv_port_indev.h"
+#include "user_update.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -119,6 +129,9 @@ int main(void)
   MX_COMP3_Init();
   MX_DAC1_Init();
   MX_DAC3_Init();
+  MX_FMC_Init();
+  MX_I2C4_Init();
+  MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
   /*-----------------------------初始化风扇------------------------------*/
 	HAL_GPIO_WritePin(FAN_GPIO_Port,FAN_Pin,GPIO_PIN_RESET);//风扇默认关闭  
@@ -170,6 +183,12 @@ int main(void)
 	state_machine.flag_t.start_flag = 1;
 	state_machine.flag_t.grid_flag = 1;
   state_machine.flag_t.PV_start_flag = 1; 
+	/*-----------------------------启动lvgl初始化-----------------------------*/
+	lvgl_turn_on();
+	
+	
+//	HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TD1OEN | HRTIM_OENR_TD2OEN; //重新使能输出--光伏
+//  HRTIM1->sTimerxRegs[HRTIM_TIMERINDEX_TIMER_D].CMP1xR = 3000;
 	state_machine.flag_t.start_fan_flag = 1;  
 
   /* USER CODE END 2 */
@@ -275,6 +294,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 {
 	if(htim->Instance==TIM6)		//1ms
   {
+    static uint16_t cnt_5ms = 0;		
     static uint16_t cnt_100ms = 0;
     static uint16_t cnt_500ms = 0;
     static uint16_t cnt_60s = 0;
@@ -282,6 +302,16 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 
     task_main();	//主任务循环状态机
 
+		
+		if(++cnt_5ms >= 5)			//200Hz
+		{
+			lv_timer_handler();//给予lvgl画面处理和刷新时间
+			
+    		cnt_5ms = 0;				
+		}
+		
+		
+		
 		if(++cnt_100ms >= 100)			//10Hz
     	{
         sensor_data.DC_TEMP = adc_to_temperature(AD2_Buf[ADC2_DC_TEMP]);
