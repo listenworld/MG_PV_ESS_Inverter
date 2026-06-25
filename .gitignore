@@ -21,13 +21,10 @@
 *.uvguix.*
 *.uvgui.*
 *.uvoptx
-<<<<<<< HEAD
 *.uvprojx
 
 
 MG_PV_ESS_Inverter/
-=======
->>>>>>> main
 # ==================== 构建输出目录 ====================
 # 忽略任意路径下的构建目录
 # **/Objects/
