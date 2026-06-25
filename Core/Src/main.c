@@ -23,11 +23,9 @@
 #include "dac.h"
 #include "dma.h"
 #include "hrtim.h"
-#include "i2c.h"
 #include "tim.h"
 #include "usart.h"
 #include "gpio.h"
-#include "fmc.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -36,15 +34,7 @@
 #include "UART.h"
 #include "PID.h"
 #include "FFT.h"
-#include "LCD.h"
-#include "ctp.h"
-#include "IIC.h"
-#include "touch.h"
-#include "math.h"
-#include "lvgl.h"
-#include "lv_port_disp_template.h"
-#include "lv_port_indev.h"
-#include "user_update.h"
+
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -129,9 +119,6 @@ int main(void)
   MX_COMP3_Init();
   MX_DAC1_Init();
   MX_DAC3_Init();
-  MX_FMC_Init();
-  MX_I2C4_Init();
-  MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
   /*-----------------------------初始化风扇------------------------------*/
 	HAL_GPIO_WritePin(FAN_GPIO_Port,FAN_Pin,GPIO_PIN_RESET);//风扇默认关闭  
@@ -181,15 +168,11 @@ int main(void)
 	CTRL_Init();	
   Harmonic_Analyzer_Init(&harmonic_analyzer, 50, 20000, 50, FFT_WINDOW_HANNING); 
 	state_machine.flag_t.start_flag = 1;
-	state_machine.flag_t.grid_flag = 1;
+	state_machine.flag_t.grid_flag = 0;
   state_machine.flag_t.PV_start_flag = 1; 
-	/*-----------------------------启动lvgl初始化-----------------------------*/
-	lvgl_turn_on();
-	
 	
 //	HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TD1OEN | HRTIM_OENR_TD2OEN; //重新使能输出--光伏
 //  HRTIM1->sTimerxRegs[HRTIM_TIMERINDEX_TIMER_D].CMP1xR = 3000;
-	state_machine.flag_t.start_fan_flag = 1;  
 
   /* USER CODE END 2 */
 
@@ -197,18 +180,18 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-    if(sensor_data.DC_TEMP > TEMP_THRESHOLD || sensor_data.AC_TEMP > TEMP_THRESHOLD)
+    if(sensor_data.DC_TEMP > 50.0f || sensor_data.AC_TEMP > 50.0f)
     {
       state_machine.flag_t.temp_flag = 1; 
     } 
 
-    if(state_machine.flag_t.temp_flag == 1||state_machine.flag_t.start_fan_flag == 1)//温度标志位或启动风扇标志位为1时，风扇关闭  
+    if(state_machine.flag_t.temp_flag == 0)
     {
-	    HAL_GPIO_WritePin(FAN_GPIO_Port,FAN_Pin,GPIO_PIN_SET);//风扇开启 
+	    HAL_GPIO_WritePin(FAN_GPIO_Port,FAN_Pin,GPIO_PIN_RESET);//风扇关闭  
     }
     else   
     {
-	    HAL_GPIO_WritePin(FAN_GPIO_Port,FAN_Pin,GPIO_PIN_RESET);//风扇关闭   
+	    HAL_GPIO_WritePin(FAN_GPIO_Port,FAN_Pin,GPIO_PIN_SET);//风扇开启  
     }
 
 
@@ -218,8 +201,8 @@ int main(void)
       sensor_data.BUS_V,
 //      sensor_data.UO,
 //      sensor_data.UG,
-      sensor_data.IL,
-//      sensor_data.DC_TEMP,
+//      sensor_data.IL,
+      sensor_data.DC_TEMP,
 //      sensor_data.AC_TEMP,
 		// control_param.MPPT_V_set,
 //      mppt_output_v,
@@ -228,14 +211,29 @@ int main(void)
 			// (float)state_machine.current_state,
 //			control_param.BUS_V_set,
 //			bat_output_i,
-			harmonic_analyzer.result.THD,
+			// harmonic_analyzer.result.THD,
       sensor_data.BAT_V,
       sensor_data.BAT_I,
 		
       sensor_data.PV_V,
       sensor_data.PV_I,
-      sensor_data.PV_I * sensor_data.PV_V
 
+//       task_time
+//	  rms_UO.RMS_Value,
+//	  rms_UG.RMS_Value,
+      // sogi_pll_UG.f
+      sensor_data.PV_I * sensor_data.PV_V
+      
+      
+      
+      // (float)AD1_Buf[ADC1_BUS_V],
+      // (float)((int16_t)AD1_Buf[ADC1_UO]),
+      // (float)((int16_t)AD1_Buf[ADC1_UG]),
+      // (float)((int16_t)AD1_Buf[ADC1_IL]),
+      // (float)AD2_Buf[ADC2_BAT_V],
+      // (float)((int16_t)AD2_Buf[ADC2_BAT_I]),
+      // (float)AD3_Buf[ADC3_PV_V],
+      // (float)AD3_Buf[ADC3_PV_I]
     );
     /* USER CODE END WHILE */
 
@@ -294,24 +292,12 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 {
 	if(htim->Instance==TIM6)		//1ms
   {
-    static uint16_t cnt_5ms = 0;		
     static uint16_t cnt_100ms = 0;
     static uint16_t cnt_500ms = 0;
     static uint16_t cnt_60s = 0;
-
-
+    
     task_main();	//主任务循环状态机
 
-		
-		if(++cnt_5ms >= 5)			//200Hz
-		{
-			lv_timer_handler();//给予lvgl画面处理和刷新时间
-			
-    		cnt_5ms = 0;				
-		}
-		
-		
-		
 		if(++cnt_100ms >= 100)			//10Hz
     	{
         sensor_data.DC_TEMP = adc_to_temperature(AD2_Buf[ADC2_DC_TEMP]);
@@ -326,13 +312,14 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
         if(++cnt_60s >= 120)    //风扇控制
         {
           cnt_60s = 0;
-          if(sensor_data.DC_TEMP <= TEMP_THRESHOLD && sensor_data.AC_TEMP <= TEMP_THRESHOLD)  
+          if(sensor_data.DC_TEMP <= 50.0f && sensor_data.AC_TEMP <= 50.0f)
           {
             state_machine.flag_t.temp_flag = 0;
           }
         } 
 
 		    if(state_machine.flag_t.BUS_V_is_stable_flag == 1 && state_machine.flag_t.PV_start_flag == 1)//母线电压稳定且光伏电压大于10V且光伏启动标志位为1 
+//		    if(state_machine.flag_t.PV_start_flag == 1)//光伏启动标志位为1 
         {
 						HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TD1OEN | HRTIM_OENR_TD2OEN; //重新使能输出--光伏
           	MPPT_REF_Loop_2Hz();		//更新MPPT参考电压
@@ -380,6 +367,7 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)//ADC规则组 50us
 	{
 		ADC3_to_value();  
 		if(state_machine.flag_t.BUS_V_is_stable_flag == 1 && state_machine.flag_t.PV_start_flag == 1)//母线电压稳定且光伏电压大于10V且光伏启动标志位为1 
+//		if(state_machine.flag_t.PV_start_flag == 1)//光伏启动标志位为1 
 		{
 
 			// task_time = DWT_time_test(MPPT_Loop_20kHz);

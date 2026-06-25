@@ -31,8 +31,8 @@ void CTRL_Init(void)
 
 	// 初始化控制参数
 	control_param.BAT_V_set = 0.0f;
-	control_param.BAT_I_set = 0.0f;
-	control_param.BUS_V_set = BUS_V_TARGET;
+	control_param.BAT_I_set = 3.0f;
+	control_param.BUS_V_set = 50.0f;
 	control_param.MPPT_V_set = 0.0f;		//MPPT参考电压设置
 	control_param.MPPT_P = 0.0f;
 
@@ -41,8 +41,8 @@ void CTRL_Init(void)
 
 
 
-	/*-------------------------------------逆变器参数-------------------------------------*/	
 	/* 初始化逆变器控制参数 */
+
   	VSG_Init(&vsg,0.00005f);
   	QPR_Init(&qpr_v, 0.00969f, 0.00059f * 8692.55f, 0.00005f, 0.5f, 50.0f);
   	PMR_Init(&pmr_i);
@@ -53,12 +53,11 @@ void CTRL_Init(void)
   	PQ_Init(&pq,1,50,10,0.00005f);
 
 
-	/*-------------------------------------电池参数-------------------------------------*/			
+
 	/* 初始化电池控制参数 */
-	PI_Position_Init(&pi_bat_v, 1.0f, 1.0f,0.00005f, BAT_CURRENT_MIN, BAT_CURRENT_MAX,BAT_CURRENT_MIN, BAT_CURRENT_MAX);
+	PI_Position_Init(&pi_bat_v, 1.0f, 1.0f,0.00005f, -5.0f, 5.0f,-5.0f, 5.0f);
 	PI_Position_Init(&pi_bat_i, 0.0055f, 7.0f,0.00005f, 0.0f, 0.95f,BAT_DUTY_MIN, BAT_DUTY_MAX);
-		
-	/*-------------------------------------MPPT参数-------------------------------------*/			
+	
 	/* 初始化MPPT控制参数 */
 	PI_Position_Init(&pi_mppt_v, 0.01f, 1.1f,0.00005f, 0.0f, 0.95f,MPPT_DUTY_MIN, MPPT_DUTY_MAX);	
 
@@ -99,8 +98,8 @@ void task_main(void)
 	{
 		static uint16_t delay_cnt = 0;
 		
-		if(sensor_data.BAT_V > BAT_START_V)	delay_cnt++;	//电池电压达到启动阈值
-		else 								delay_cnt=0;
+		if(sensor_data.BAT_V >18.0f)delay_cnt++;	//电池电压达到启动阈值
+		else 						delay_cnt=0;
 
 
 		if(delay_cnt>1000) 
@@ -121,9 +120,9 @@ void task_main(void)
 	case STATE_BAT_START://电池启动阶段-->稳定母线电压		
 	{
 		/* 软启动第二步：开启下管，稳定母线电压 */	
-		if(control_param.BUS_V_set > BUS_V_TARGET)
+		if(control_param.BUS_V_set > 50.0f)
 		{
-			control_param.BUS_V_set = BUS_V_TARGET;	
+			control_param.BUS_V_set = 50.0f;
 		}
 		else		
 		{
@@ -137,7 +136,7 @@ void task_main(void)
 		/* 判断母线电压是否稳定 */
 		static uint16_t Bus_V_cnt = 0;
 
-		if((sensor_data.BUS_V > (BUS_V_TARGET - 2.0f)) && (sensor_data.BUS_V < (BUS_V_TARGET + 2.0f)))		//母线电压达到目标值
+		if(sensor_data.BUS_V > 48 && sensor_data.BUS_V < 52)		//母线电压达到目标值//-------------测试需要修改
 		{
 			Bus_V_cnt++;
 			if(Bus_V_cnt > 500)
@@ -173,7 +172,7 @@ void task_main(void)
 		/* 判断并网电压是否稳定 */
 		static uint16_t sync_f_cnt = 0;		//并网频率
 
-		if((sogi_pll_UG.f > (GRID_FREQUENCY - 1.0f)) && (sogi_pll_UG.f < (GRID_FREQUENCY + 1.0f)))		//并网频率达到目标值
+		if(sogi_pll_UG.f > 49 && sogi_pll_UG.f < 51)		//并网频率达到目标值
 		{
 			sync_f_cnt++;
 		}
@@ -198,7 +197,7 @@ void task_main(void)
 		/* 执行并网运行任务 */
 
 
-		if(sensor_data.BAT_V < BAT_START_V || sensor_data.BUS_V < 42.0f)		//如果电池电压低于启动电压或母线电压低于42V,则关闭系统输出		
+		if(sensor_data.BAT_V < 15.0f)		//如果电池电压低于15V,则关闭系统输出	
 		{
 			HAL_GPIO_WritePin(RELAY_GPIO_Port,RELAY_Pin,GPIO_PIN_RESET);//继电器关闭  		
 			HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TA1|HRTIM_OUTPUT_TA2); //关闭TIMER_A的波形输出	
@@ -207,8 +206,6 @@ void task_main(void)
 			HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TE1|HRTIM_OUTPUT_TE2); //关闭TIMER_E的波形输出
 			state_machine.current_state = STATE_INIT;
 		}
-
-		
 		break;
 	}
 	case STATE_FAULT://故障阶段

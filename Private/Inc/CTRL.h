@@ -15,8 +15,7 @@
 
 #define CCMRAM __attribute__((section("ccmram")))
 
-/*-------------------------------------宏定义参数设置-------------------------------------*/
-/*-------------------------------------采集量增益-------------------------------------*/
+
 #define		BUS_V_coefficient			20.000f										//母线电压系数
 #define		UG_coefficient				30.000f										//UG系数
 #define		IL_coefficient				8.000f										//IL系数
@@ -28,39 +27,24 @@
 #define		PV_I_coefficient			8.000f										//光伏电流系数
 
 
-/*-------------------------------------逆变器参数-------------------------------------*/	
+
 #define		HRTIM_INVERTER_ARR			27200.0f									//逆变器ARR值	
 #define 	HRTIM_INVERTER_HALF_ARR		HRTIM_INVERTER_ARR * 0.5f					//逆变器ARR值的一半
 #define		INVERTER_CCR_MAX			HRTIM_INVERTER_ARR * 0.95f					//逆变器CCR最大值
 #define		INVERTER_CCR_MIN			HRTIM_INVERTER_ARR * 0.05f					//逆变器CCR最小值
 
-#define		GRID_FREQUENCY				50.0f										//电网频率	
 
-
-
-/*-------------------------------------电池参数-------------------------------------*/		
 #define		HRTIM_BAT_ARR				6800.0f										//电池ARR值		
 #define		BAT_DUTY_MAX				0.95f										//电池占空比最大值
-#define		BAT_DUTY_MIN				0.05f										//电池占空比最小值	
+#define		BAT_DUTY_MIN				0.05f										//电池占空比最小值		
 
-#define		BAT_START_V					15.0f										//电池输入端启动电压最小值
-
-#define		BUS_V_TARGET				50.0f										//母线电压目标值	
-
-
-#define		BAT_CURRENT_MAX				5.0f										//电池最大电流
-#define		BAT_CURRENT_MIN				-5.0f										//电池最小电流
-
-/*-------------------------------------MPPT参数-------------------------------------*/		
 #define		HRTIM_MPPT_ARR				6800.0f										//MPPT参考ARR值		
 #define		MPPT_DUTY_MAX				0.95f										//MPPT参考占空比最大值
 #define		MPPT_DUTY_MIN				0.05f										//MPPT参考占空比最小值
 
-/*-------------------------------------温度表参数-------------------------------------*/	
+
 #define 	TABLE_SIZE 					100 										//温度表大小
 #define 	ADC_STEP					31											//ADC步长	
-
-#define		TEMP_THRESHOLD				40.0f										//温度阈值	
 
 
 
@@ -124,6 +108,11 @@ typedef struct
 	float PV_V,PV_I;									//光伏电压电流
 	float DC_TEMP,AC_TEMP;								//直流端温度|交流端温度
 	float BUS_V;										//母线电压
+
+//	float UO_offest,UG_offest,IL_offest,BUS_V_offest;	//逆变器电压电流偏移
+//	float BAT_V_offest,BAT_I_offest;					//电池电压电流偏移
+//	float PV_V_offest,PV_I_offest;						//光伏电压电流偏移
+//	float DC_TEMP_offest,AC_TEMP_offest;				//直流端温度|交流端温度偏移
 	
 }SENSOR_DATA;
 
@@ -154,8 +143,7 @@ typedef struct
 	uint8_t grid_flag;					//并网标志位
 	uint8_t BUS_V_is_stable_flag;		//母线电压是否稳定标志位	
 	uint8_t fault_flag;					//故障标志位
-	uint8_t temp_flag;					//温度标志位
-	uint8_t start_fan_flag;				//启动风扇标志位	
+	uint8_t temp_flag;					//温度标志位	
 }Flag_t;
 
 
@@ -174,16 +162,11 @@ typedef struct
 // 控制参数结构体
 typedef struct
 {
-	/*可设置参数*/
 	float Pref,Qref;				//参考目标值
-	float MPPT_P;					//MPPT功率值
 
-
-
-
-	/*不可设置参数--由算法自动调整*/
 	float BAT_V_set,BAT_I_set;		//电池电压电流目标值
 	float MPPT_V_set;				//MPPT电压目标值
+	float MPPT_P;					//MPPT功率值
 	float BUS_V_set;				//母线电压目标值
 }Control_Param_t;
 
