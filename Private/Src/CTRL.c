@@ -19,7 +19,21 @@ CCMRAM PI_Position_t pi_bat_v;
 CCMRAM PI_Position_t pi_bat_i;
 CCMRAM PI_Position_t pi_mppt_v;
 
+// BMS 相关全局变量-----------------
+CCMRAM static float battery_soc = 50.0f;          // 当前 SOC（%）
+CCMRAM static float accumulated_Ah = 0.0f;        // 累积安时数（Ah）
+// 预计算常数：1ms 内，1A 电流对应的 SOC 变化量 (%)
+// 计算过程：1A * (0.001s / 3600s) / 6Ah * 100% = 2.7778e-6 %
+CCMRAM static float SOC_DELTA_PER_AMP = (0.001f / 3600.0f) * (100.0f / BATTERY_CAPACITY_AH);
+// 预计算安时累积常数（可选）
+CCMRAM static float AH_DELTA_PER_AMP = 0.001f / 3600.0f; // = 2.7778e-7 Ah/A
+
+
+
+
 Harmonic_Analyzer_t harmonic_analyzer;	
+
+
 
 float bat_output_v = 0;
 float bat_output_i = 0;
@@ -550,3 +564,93 @@ float adc_to_temperature(uint16_t adc)
     return temp;
 }
 
+
+
+/**
+ * @brief 根据开路电压 (OCV) 计算电池荷电状态 (SOC)
+ * @param ocv 开路电压 (单位: V)，范围在 22.3 ~ 23.3 之间
+ * @return 对应的 SOC (单位: %)，范围限制在 10 ~ 90 之间
+ * 
+ * 拟合模型: 6 次多项式，x 已归一化（均值 22.96，标准差 0.2774）
+ * 系数由 MATLAB 拟合得到
+ */
+float ocv_to_soc(float ocv) 
+{
+    // 归一化参数
+    const float mean_x = 22.96f;
+    const float std_x  = 0.2774f;
+    
+    // 多项式系数 (p1 ~ p7)
+    const float p1 =  1.6462f;
+    const float p2 =  5.1806f;
+    const float p3 = -3.6038f;
+    const float p4 = -16.627f;
+    const float p5 =  8.4193f;
+    const float p6 =  38.986f;
+    const float p7 =  43.31f;
+    
+    // 1. 归一化
+    float x_norm = (ocv - mean_x) / std_x;
+    
+    // 2. 计算多项式：p1*x^6 + p2*x^5 + p3*x^4 + p4*x^3 + p5*x^2 + p6*x + p7
+	// 优化写法：减少乘法次数
+	float soc = (((((p1*x_norm + p2)*x_norm + p3)*x_norm + p4)*x_norm + p5)*x_norm + p6)*x_norm + p7;
+    // 3. 限制 SOC 在 10% ~ 90% 之间
+    if (soc < 10.0f) soc = 0.0f;
+    if (soc > 90.0f) soc = 100.0f;
+    
+    return soc;
+}
+
+
+/**
+ * @brief BMS初始化函数，仅在上电时调用一次
+ */
+void BMS_Init(void) 
+{
+    // 【1】关键时刻：必须先确保HRTIM的PWM输出处于完全禁用状态！
+    // 必须保证负载断开，或者PWM占空比强制为0，否则测到的是带载电压(CCV)，OCV将完全失效。
+    
+    // 【2】延时等待电压稳定（规避电源启动纹波）
+    HAL_Delay(1000); // 等待1秒	
+    
+    // 【3】多次采样取平均（提高精度）
+    float ocv = 0.0f;
+    for(int i=0; i<16; i++) 
+	{
+        ocv += sensor_data.BAT_V; 
+        HAL_Delay(1);
+    }
+    ocv /= 16.0f;
+    
+    // 【4】仅在此刻调用一次你的多项式函数
+    battery_soc = ocv_to_soc(ocv);
+    
+    // 限幅保护
+    if(battery_soc < 0.0f) battery_soc = 0.0f;
+    if(battery_soc > 100.0f) battery_soc = 100.0f;
+    
+    // 【5】重置累积安时数
+    accumulated_Ah = 0.0f;
+}
+
+/**
+ * @brief 基于实时电流更新 SOC（安时积分法）
+ * @param current_A  当前实时电流（单位：A，放电为正，充电为负）
+ * @param dt_sec     时间间隔（单位：秒），例如 0.001f 表示 1ms
+ * @return 更新后的 SOC（%），也直接修改了全局变量 battery_soc
+ */
+float Update_Soc_1ms(float current_A)
+{
+    // 累积安时数
+    accumulated_Ah += current_A * AH_DELTA_PER_AMP;
+    
+    // 更新 SOC（放电时 current_A > 0，SOC 下降；充电时 current_A < 0，SOC 上升）
+    battery_soc -= current_A * SOC_DELTA_PER_AMP;
+    
+    // 限幅保护
+    if (battery_soc > 100.0f) battery_soc = 100.0f;
+    if (battery_soc < 0.0f)   battery_soc = 0.0f;
+    
+    return battery_soc;
+}

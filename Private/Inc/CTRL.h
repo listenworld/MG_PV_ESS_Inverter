@@ -61,7 +61,8 @@
 #define 	ADC_STEP					31											//ADC步长	
 
 #define		TEMP_THRESHOLD				40.0f										//温度阈值	
-
+/*-------------------------------------BMS参数-------------------------------------*/	
+#define BATTERY_CAPACITY_AH  6.0f													//电池额定容量（Ah）						
 
 
 extern HRTIM_HandleTypeDef hhrtim1;
@@ -185,6 +186,9 @@ typedef struct
 	float BAT_V_set,BAT_I_set;		//电池电压电流目标值
 	float MPPT_V_set;				//MPPT电压目标值
 	float BUS_V_set;				//母线电压目标值
+
+
+	float SOC;						//电池SOC	
 }Control_Param_t;
 
 
@@ -247,5 +251,8 @@ void Shut_INV(void);
 
 float adc_to_temperature(uint16_t adc);
 
+float ocv_to_soc(float ocv);		//根据电池电压计算SOC
+void BMS_Init(void);				//初始化BMS参数
+float Update_Soc_1ms(float current_A);	//更新电池SOC
 
 #endif
