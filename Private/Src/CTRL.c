@@ -43,15 +43,8 @@ void CTRL_Init(void)
 
 	/*-------------------------------------逆变器参数-------------------------------------*/	
 	/* 初始化逆变器控制参数 */
-  	VSG_Init(&vsg,0.00005f);
-  	QPR_Init(&qpr_v, 0.00969f, 0.00059f * 8692.55f, 0.00005f, 0.5f, 50.0f);
-  	PMR_Init(&pmr_i);
 
-	SOGI_PLL_Init(&sogi_pll_UG,50,1,0.00005f);
-  	RMS_Init(&rms_UO,400,0.000805664f * UO_coefficient,0);
-  	RMS_Init(&rms_UG,400,0.000805664f * UG_coefficient,0);
-  	PQ_Init(&pq,1,50,10,0.00005f);
-
+	INV_Init();
 
 	/*-------------------------------------电池参数-------------------------------------*/			
 	/* 初始化电池控制参数 */
@@ -69,6 +62,21 @@ void CTRL_Init(void)
 
 }
 
+
+void INV_Init(void)
+{
+	/* 初始化逆变器控制参数 */
+  	VSG_Init(&vsg,0.00005f);
+  	QPR_Init(&qpr_v, 0.00969f, 0.00059f * 8692.55f, 0.00005f, 0.5f, 50.0f);
+  	PMR_Init(&pmr_i);
+
+	SOGI_PLL_Init(&sogi_pll_UG,50,1,0.00005f);
+  	RMS_Init(&rms_UO,400,0.000805664f * UO_coefficient,0);
+  	RMS_Init(&rms_UG,400,0.000805664f * UG_coefficient,0);
+  	PQ_Init(&pq,1,50,10,0.00005f);	
+	
+	
+}
 
 void task_main(void)
 {
@@ -154,7 +162,6 @@ void task_main(void)
 		if(state_machine.flag_t.BUS_V_is_stable_flag == 1 && sensor_data.UG > 20.0f && state_machine.flag_t.grid_flag == 1)	//母线电压稳定 and 网侧电压存在 and 并网标志位为1	
 		{
 			Bus_V_cnt = 0;
-
 			HRTIM1->sCommonRegs.OENR |= HRTIM_OENR_TA1OEN | HRTIM_OENR_TA2OEN; //重新使能输出--逆变器
 			HRTIM1->sCommonRegs.OENR |= HRTIM_OENR_TE1OEN | HRTIM_OENR_TE2OEN; //重新使能输出--逆变器
 
@@ -200,11 +207,7 @@ void task_main(void)
 
 		if(sensor_data.BAT_V < BAT_START_V || sensor_data.BUS_V < 42.0f)		//如果电池电压低于启动电压或母线电压低于42V,则关闭系统输出		
 		{
-			HAL_GPIO_WritePin(RELAY_GPIO_Port,RELAY_Pin,GPIO_PIN_RESET);//继电器关闭  		
-			HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TA1|HRTIM_OUTPUT_TA2); //关闭TIMER_A的波形输出	
-			HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TC1|HRTIM_OUTPUT_TC2); //关闭TIMER_C的波形输出			
-			HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TD1|HRTIM_OUTPUT_TD2); //关闭TIMER_D的波形输出			
-			HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TE1|HRTIM_OUTPUT_TE2); //关闭TIMER_E的波形输出
+			Shut_ALL();
 			state_machine.current_state = STATE_INIT;
 		}
 
@@ -496,6 +499,32 @@ void Set_Fault_Threshold(uint8_t type, float threshold)
 
 
 
+void Shut_ALL(void)
+{
+			HAL_GPIO_WritePin(RELAY_GPIO_Port,RELAY_Pin,GPIO_PIN_RESET);//继电器关闭  		
+			HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TA1|HRTIM_OUTPUT_TA2); //关闭TIMER_A的波形输出	
+			HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TC1|HRTIM_OUTPUT_TC2); //关闭TIMER_C的波形输出			
+			HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TD1|HRTIM_OUTPUT_TD2); //关闭TIMER_D的波形输出			
+			HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TE1|HRTIM_OUTPUT_TE2); //关闭TIMER_E的波形输出	
+	
+}
+
+
+void Shut_PV(void)
+{
+		HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TD1|HRTIM_OUTPUT_TD2); //关闭TIMER_D的波形输出			
+	
+}
+
+void Shut_INV(void)
+{
+		HAL_GPIO_WritePin(RELAY_GPIO_Port,RELAY_Pin,GPIO_PIN_RESET);//继电器关闭  		
+
+		HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TA1|HRTIM_OUTPUT_TA2); //关闭TIMER_A的波形输出	
+		HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TE1|HRTIM_OUTPUT_TE2); //关闭TIMER_E的波形输出	
+	
+	
+}
 
 /**
  * @brief 根据ADC值查表得到温度（线性插值，返回float）

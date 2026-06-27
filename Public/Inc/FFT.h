@@ -107,7 +107,7 @@ typedef struct
         float amplitude;           // 基波幅度  
         float THD;                 // 总谐波失真率(%)
         uint8_t harmonics_count;   // 检测到的谐波数量
-        float harmonics[FFT_MAX_HARMONICS]; // 谰波幅度数组 
+        float harmonics[FFT_MAX_HARMONICS+1]; // 谰波幅度数组 
         
     } result;
     

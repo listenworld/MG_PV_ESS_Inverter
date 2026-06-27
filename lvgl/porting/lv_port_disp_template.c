@@ -104,7 +104,7 @@ static void disp_init(void)
 {
     /*You code here*/
     LCD_Init();	
-    LCD_Display_Dir(2);
+    LCD_Display_Dir(3);
 }
 
 volatile bool disp_flush_enabled = true;

@@ -4,7 +4,12 @@
 #include "lvgl.h"
 #include <math.h>
 #include "string.h"
-#include <stdlib.h> //测试使用  后续可注释
+#include "CTRL.h"
+
+extern StateMachine_t state_machine;
+
+
+
 
 void user_chart2_create(void);
 void buf_push2(int32_t value);

@@ -214,6 +214,7 @@ extern float bat_output_i;
 extern float mppt_output_v;		
 
 void CTRL_Init(void);	//初始化控制算法
+void INV_Init(void);
 
 void task_main(void);	//主任务循环状态机	
 
@@ -236,6 +237,14 @@ void ADC3_to_value(void);
 
 
 void Set_Fault_Threshold(uint8_t type, float threshold);
+
+void Shut_ALL(void);
+void Shut_PV(void);
+void Shut_INV(void);
+
+
+
+
 float adc_to_temperature(uint16_t adc);
 
 

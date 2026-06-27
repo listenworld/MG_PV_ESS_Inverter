@@ -42,14 +42,6 @@ static lv_obj_t * btn_Fan;
 static lv_obj_t * btn_PV;
 static lv_obj_t * btn_INV;
 
-static int32_t sin_val; //用全局真实采样代替
-static int32_t sin_val2;
-static int32_t sin_val3;
-static int32_t sin_val4;
-static int32_t sin_val5;
-static int32_t sin_val6;
-static int32_t sin_val7;
-
 static float current_scale_y_v = 1.0f;
 static float current_scale_y_A = 2.0f;
 static float current_scale_x = 1.0f;
@@ -66,18 +58,6 @@ static bool output_state = false; // 全局记录输出状态 方便按钮切换
 static bool INV_state = false; // 全局记录INV状态 方便按钮切换 false=OFF, true=ON
 static uint32_t current_point_count = BUF_SIZE; //当前x轴显示点数
 
-//后续用真正谐波数组代替
-lv_coord_t magnitude[]={ 5,    // 0Hz (DC)
-    100,  // 50Hz (基波)
-    45,   // 100Hz (2次)
-    28,   // 150Hz (3次)
-    15,   // 200Hz (4次)
-    8,    // 250Hz (5次)
-    4,    // 300Hz (6次)
-    2,    // 350Hz (7次)
-    1,    // 400Hz (8次)
-    5, 5, 5, 5, 5, 5, 2, 2, 2, 1, 2, 3, 4, 3, 2, 2, 3 };
-
 // ========== 环形缓冲区 ==========
 
 static int32_t ring_buf[BUF_SIZE];
@@ -91,31 +71,31 @@ void get_ADC_data(uint8_t index)
 {
     switch(index){
         case 0 :
-        buf_push2(sin_val);
+        buf_push2((int32_t)AD1_Buf[ADC1_BUS_V]);
         break;
 
         case 1 :
-        buf_push2(sin_val2);
+        buf_push2((int32_t)(int16_t)AD1_Buf[ADC1_UO]);
         break;
 
         case 2 :
-        buf_push2(sin_val3);
+        buf_push2((int32_t)AD2_Buf[ADC2_BAT_V]);
         break;
 
         case 3 :
-        buf_push2(sin_val4);
+        buf_push2((int32_t)AD3_Buf[ADC3_PV_V]);
         break;
 
         case 4 :
-        buf_push2(sin_val5);
+        buf_push2((int32_t)(int16_t)AD1_Buf[ADC1_IL]);
         break;
 
         case 5 :
-        buf_push2(sin_val6);
+        buf_push2((int32_t)(int16_t)AD2_Buf[ADC2_BAT_I]);
         break;
 
         case 6 :
-        buf_push2(sin_val7);
+        buf_push2((int32_t)AD3_Buf[ADC3_PV_I]);  
         break;
 
     default:
@@ -179,12 +159,12 @@ static void zoom_chart_x_time(float scale_factor_x)
 // y轴（电压模式）存储数据点改变事件
 static void zoom_chart_y_v(float scale_factor_y_v)
 {
-    lv_chart_set_axis_range(chart,LV_CHART_AXIS_PRIMARY_Y, -64 * scale_factor_y_v * (4), 64 * scale_factor_y_v * (4));
+    lv_chart_set_axis_range(chart,LV_CHART_AXIS_PRIMARY_Y, -4096 * scale_factor_y_v, 4096 * scale_factor_y_v);
 }
 // y轴（电流模式）存储数据点改变事件
 static void zoom_chart_y_A(float scale_factor_y_A)
 {
-    lv_chart_set_axis_range(chart,LV_CHART_AXIS_PRIMARY_Y, -4 * scale_factor_y_A * (20), 4 * scale_factor_y_A * (20));
+    lv_chart_set_axis_range(chart,LV_CHART_AXIS_PRIMARY_Y, -4096 * scale_factor_y_A , 4096 * scale_factor_y_A);
 }
 // 缩放视图大小改变事件
 static void zoom_chart_zoom(float scale_factor_zoom)
@@ -240,9 +220,9 @@ static void dropdown_v_cb(lv_event_t * e)
     lv_obj_t *dropdown_v_A = lv_event_get_target(e);
     uint8_t index = lv_dropdown_get_selected(dropdown_v_A);
     if(index == 0 ) current_scale_y_v = 1.0f;
-    if(index == 1 ) current_scale_y_v = 0.625f;
-    if(index == 2 ) current_scale_y_v = 0.5f;
-    if(index == 3 ) current_scale_y_v = 0.3125f;
+    if(index == 1 ) current_scale_y_v = 0.5f;
+    if(index == 2 ) current_scale_y_v = 0.25f;
+    if(index == 3 ) current_scale_y_v = 0.125f;
 
     zoom_chart_y_v(current_scale_y_v);
 }
@@ -251,9 +231,9 @@ static void dropdown_A_cb(lv_event_t * e)
 {
     lv_obj_t *dropdown_v_A = lv_event_get_target(e);
     uint8_t index = lv_dropdown_get_selected(dropdown_v_A);
-    if(index == 0 ) current_scale_y_A = 2.0f;
-    if(index == 1 ) current_scale_y_A = 1.0f;
-    if(index == 2 ) current_scale_y_A = 0.4f;
+    if(index == 0 ) current_scale_y_A = 1.0f;
+    if(index == 1 ) current_scale_y_A = 0.5f;
+    if(index == 2 ) current_scale_y_A = 0.25f;
 
     zoom_chart_y_A(current_scale_y_A);
 
@@ -373,7 +353,7 @@ static void btn_Sys_event_cb2(lv_event_t * e)
         lv_obj_remove_flag(label_PV_state, LV_OBJ_FLAG_HIDDEN);
         lv_obj_remove_flag(label_INV_state, LV_OBJ_FLAG_HIDDEN);
         // 这里加上实际开电池的代码
-
+				state_machine.flag_t.start_flag = 1;
     } else {
         lv_label_set_text(label_Sys_state, "OFF");
         lv_obj_set_style_text_color(label_Sys_state, lv_color_hex(0xFF6666), LV_PART_MAIN);  // 红色表示关闭
@@ -394,6 +374,12 @@ static void btn_Sys_event_cb2(lv_event_t * e)
         lv_label_set_text(label_INV_state, "OFF");
         lv_obj_set_style_text_color(label_INV_state, lv_color_hex(0xFF6666), LV_PART_MAIN);  // 红色表示关闭
         // 这里加上实际关电池的代码  并且统一关掉 风扇 MPPT 逆变 的 代码
+				Shut_ALL();
+				state_machine.flag_t.start_flag = 0;
+				state_machine.flag_t.grid_flag = 0;
+				state_machine.flag_t.PV_start_flag = 0; 
+				state_machine.flag_t.start_fan_flag = 0;  
+				state_machine.current_state = STATE_INIT;
 
     }
 }
@@ -406,11 +392,13 @@ static void btn_Fan_event_cb2(lv_event_t * e)
         lv_label_set_text(label_Fan_state, "ON");
         lv_obj_set_style_text_color(label_Fan_state, lv_color_hex(0x90EE90), LV_PART_MAIN);  // 绿色
         // 这里加上实际 开风扇 的代码
+				state_machine.flag_t.start_fan_flag = 1;  
 
     } else {
         lv_label_set_text(label_Fan_state, "OFF");
         lv_obj_set_style_text_color(label_Fan_state, lv_color_hex(0xFF6666), LV_PART_MAIN);  // 红色表示关闭
         // 这里加上实际 关风扇 的代码
+				state_machine.flag_t.start_fan_flag = 0;  
 
     }
 }
@@ -423,11 +411,14 @@ static void btn_PV_event_cb2(lv_event_t * e)
         lv_label_set_text(label_PV_state, "ON");
         lv_obj_set_style_text_color(label_PV_state, lv_color_hex(0x90EE90), LV_PART_MAIN);  // 绿色
         // 这里加上实际 开光伏 的代码
+				state_machine.flag_t.PV_start_flag = 1; 
 
     } else {
         lv_label_set_text(label_PV_state, "OFF");
         lv_obj_set_style_text_color(label_PV_state, lv_color_hex(0xFF6666), LV_PART_MAIN);  // 红色表示关闭
         // 这里加上实际 关光伏 的代码
+				Shut_PV();
+				state_machine.flag_t.PV_start_flag = 0; 
 
     }
 }
@@ -440,11 +431,16 @@ static void btn_INV_event_cb2(lv_event_t * e)
         lv_label_set_text(label_INV_state, "ON");
         lv_obj_set_style_text_color(label_INV_state, lv_color_hex(0x90EE90), LV_PART_MAIN);  // 绿色
         // 这里加上实际 使能逆变器 的代码
+				state_machine.flag_t.grid_flag = 1;
 
     } else {
         lv_label_set_text(label_INV_state, "OFF");
         lv_obj_set_style_text_color(label_INV_state, lv_color_hex(0xFF6666), LV_PART_MAIN);  // 红色表示关闭
         // 这里加上实际 关闭逆变器 的代码
+				Shut_INV();
+				state_machine.flag_t.grid_flag = 0;
+				state_machine.current_state = STATE_BAT_START;
+				INV_Init();
 
     }
 }
@@ -607,18 +603,18 @@ static void switch_mode_change(void)
 {
     if(index == 0)
     {
-        lv_dropdown_set_options(dropdown_v_A,"16V\n""10V\n""8V\n""5V");//切换回电压选项
+        lv_dropdown_set_options(dropdown_v_A,"16V\n""8V\n""4V\n""2V");//切换回电压选项
         lv_obj_remove_event_cb(dropdown_v_A,dropdown_A_cb);
         lv_obj_add_event_cb(dropdown_v_A, dropdown_v_cb,LV_EVENT_VALUE_CHANGED, NULL);
-        lv_chart_set_axis_range(chart,LV_CHART_AXIS_PRIMARY_Y, -64 * 1 * (4), 64 * 1 * (4)); //重置y轴电压模式
+        lv_chart_set_axis_range(chart,LV_CHART_AXIS_PRIMARY_Y, -4096, 4096); //重置y轴电压模式
 
     }
     if(index == 4)
     {
-        lv_dropdown_set_options(dropdown_v_A,"2A\n""1A\n""0.4A");
+        lv_dropdown_set_options(dropdown_v_A,"7A\n""3.3A\n""1.6A");
         lv_obj_remove_event_cb(dropdown_v_A,dropdown_v_cb);
         lv_obj_add_event_cb(dropdown_v_A, dropdown_A_cb,LV_EVENT_VALUE_CHANGED, NULL);
-        lv_chart_set_axis_range(chart,LV_CHART_AXIS_PRIMARY_Y, -4 * 2 * (20), 4 * 2 * (20)); //重置y轴电流模式
+        lv_chart_set_axis_range(chart,LV_CHART_AXIS_PRIMARY_Y, -4096, 4096); //重置y轴电流模式
     }
 
 }
@@ -696,23 +692,22 @@ void add_scr_data(lv_timer_t * t)
 
 void add_ADC_data(lv_timer_t * t)
 {
-    sin_val = 50 * (4);
-    sin_val2 = 36 * sin(sin_angle) * (4);
-    sin_val3 = 30 * (4);
-    sin_val4 = 25 * sin(sin_angle) * (4);
-    sin_val5 = 5 * sin(sin_angle) * (20);// （20） 是因无法浮点数 所以使用自倍增提高精度
-    sin_val6 = 2 * (20);
-    sin_val7 = 2 * sin(sin_angle) * (20);
+    // sin_val = 50 * (4);
+    // sin_val2 = 36 * sin(sin_angle) * (4);
+    // sin_val3 = 30 * (4);
+    // sin_val4 = 25 * sin(sin_angle) * (4);
+    // sin_val5 = 5 * sin(sin_angle) * (20);// （20） 是因无法浮点数 所以使用自倍增提高精度
+    // sin_val6 = 2 * (20);
+    // sin_val7 = 2 * sin(sin_angle) * (20);
     get_ADC_data(index);
 
-    sin_angle += SIN_STEP;
-    if(sin_angle > 2 * 3.14159f) sin_angle = 0; // 循环复位
+    // sin_angle += SIN_STEP;
+    // if(sin_angle > 2 * 3.14159f) sin_angle = 0; // 循环复位
 
 }
 
 //数据传输
 static lv_coord_t chart_data[26];  // 静态数组，只分配一次
-float thd_val = 1.25f;
 float pref_val = 50.00f;
 float max_val = 20.00f;
 float min_val = 2.00f;
@@ -725,17 +720,18 @@ float temp_val = 40.00f;
 
 void add_fft_data(lv_timer_t * t)
 {
-    // 每次生成 26 个 0-100 的随机数
-    for(int i = 0; i < 26; i++) {
-        magnitude[i] = (float)(rand() % 101);
-    }
+    // // 每次生成 26 个 0-100 的随机数
+    // for(int i = 0; i < 26; i++) {
+    //     magnitude[i] = (float)(rand() % 101);
+    // }
 
-    for(int i = 0; i < 26; i++) {
-        lv_coord_t val = magnitude[i];
+    for(int i = 0; i < 26; i++) 
+    {
+        lv_coord_t val = harmonic_analyzer.result.harmonics[i];
         chart_data[i] = val;
     }
 
-    lv_label_set_text_fmt(label_THD_value, "%.2f%%", thd_val);//THD数据值同步更新
+    lv_label_set_text_fmt(label_THD_value, "%.2f%%", harmonic_analyzer.result.THD);//THD数据值同步更新
 
     lv_chart_set_series_ext_y_array(chart_fft, series2, chart_data);
     lv_chart_refresh(chart_fft);
@@ -1472,7 +1468,7 @@ void user_chart2_create(void)
     lv_chart_set_type(chart,LV_CHART_TYPE_LINE);  //排线格式
 
     //3.1 修改Y轴的参数
-    lv_chart_set_axis_range(chart,LV_CHART_AXIS_PRIMARY_Y,-64 * (4),64 * (4));
+    lv_chart_set_axis_range(chart,LV_CHART_AXIS_PRIMARY_Y,-4096,4096);
 
 
     //3.2 设置点的个数
@@ -1573,12 +1569,12 @@ void user_chart2_create(void)
     lv_obj_set_style_text_color(label_THD,lv_color_hex(0xfbfefc), LV_PART_MAIN);
 
     label_THD_value = lv_label_create(scr_FFT);
-    lv_label_set_text_fmt(label_THD_value, "%.2%%",thd_val);  // 初始值
+    lv_label_set_text_fmt(label_THD_value, "%.2%%",0);  // 初始值
     lv_obj_set_pos(label_THD_value, 60, 12);  //  "THD:" 后 赋值
     lv_obj_set_style_text_font(label_THD_value, &lv_font_montserrat_20, 0);
     lv_obj_set_style_text_color(label_THD_value, lv_color_hex(0xfbfefc), LV_PART_MAIN);
 
-    lv_chart_set_series_ext_y_array(chart_fft,series2,magnitude);
+    lv_chart_set_series_ext_y_array(chart_fft,series2,chart_data);
     lv_chart_refresh(chart_fft);
 				
 		//初始化隐藏

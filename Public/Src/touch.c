@@ -288,5 +288,5 @@ uint8_t TP_Init(void)
 //		}			
 //		TP_Get_Adjdata();	
 //	}
-//	return 1; 									 
+	return 1; 									 
 }

@@ -179,17 +179,17 @@ int main(void)
 
   /*-----------------------------初始化控制算法-----------------------------*/
 	CTRL_Init();	
-  Harmonic_Analyzer_Init(&harmonic_analyzer, 50, 20000, 50, FFT_WINDOW_HANNING); 
-	state_machine.flag_t.start_flag = 1;
-	state_machine.flag_t.grid_flag = 1;
-  state_machine.flag_t.PV_start_flag = 1; 
+  Harmonic_Analyzer_Init(&harmonic_analyzer, 50, 20000, 25, FFT_WINDOW_HANNING); 
+	state_machine.flag_t.start_flag = 0;
+	state_machine.flag_t.grid_flag = 0;
+  state_machine.flag_t.PV_start_flag = 0; 
+	state_machine.flag_t.start_fan_flag = 0;  
 	/*-----------------------------启动lvgl初始化-----------------------------*/
 	lvgl_turn_on();
 	
 	
 //	HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TD1OEN | HRTIM_OENR_TD2OEN; //重新使能输出--光伏
 //  HRTIM1->sTimerxRegs[HRTIM_TIMERINDEX_TIMER_D].CMP1xR = 3000;
-	state_machine.flag_t.start_fan_flag = 1;  
 
   /* USER CODE END 2 */
 
@@ -378,6 +378,17 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)//ADC规则组 50us
 	}
 	else if (hadc == &hadc3)
 	{
+    //测试---------------------------------------------------------
+    static uint16_t _cnt = 0;
+
+
+    if(_cnt++ >= 400)
+    {
+      float sin_data = sin(2 * PI * _cnt / 400);
+      _cnt = 0;
+    }
+    //测试end---------------------------------------------------------
+
 		ADC3_to_value();  
 		if(state_machine.flag_t.BUS_V_is_stable_flag == 1 && state_machine.flag_t.PV_start_flag == 1)//母线电压稳定且光伏电压大于10V且光伏启动标志位为1 
 		{

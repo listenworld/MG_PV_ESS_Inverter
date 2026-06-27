@@ -417,7 +417,8 @@ static float THD_Calc(const float *magnitude,float *harmonics, uint16_t max_bin,
 
     float fundamental_power = magnitude[fundamental_bin];
     float harmonic_power = 0.0f;
-    harmonics[0] = fundamental_power;
+    harmonics[0] = magnitude[0];
+    harmonics[1] = fundamental_power;
     // 计算谐波功率（2次到max_harmonics次）
     for (int h = 2; h <= max_harmonics; h++) 
     {
@@ -432,7 +433,7 @@ static float THD_Calc(const float *magnitude,float *harmonics, uint16_t max_bin,
                 if (idx < max_bin && magnitude[idx] > harmonic_value) 
                 {
                     harmonic_value = magnitude[idx];
-                    harmonics[h-1] = harmonic_value;  //更新谐波幅度
+                    harmonics[h] = harmonic_value;  //更新谐波幅度
                 }
             }
             harmonic_power += harmonic_value * harmonic_value;
