@@ -24,6 +24,7 @@ Harmonic_Analyzer_t harmonic_analyzer;
 float bat_output_v = 0;
 float bat_output_i = 0;
 float mppt_output_v = 0;	
+int32_t sin_data = 0 ;
 
 void CTRL_Init(void)
 {

@@ -197,6 +197,8 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+		lv_timer_handler();
+		
     if(sensor_data.DC_TEMP > TEMP_THRESHOLD || sensor_data.AC_TEMP > TEMP_THRESHOLD)
     {
       state_machine.flag_t.temp_flag = 1; 
@@ -293,8 +295,7 @@ void SystemClock_Config(void)
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 {
 	if(htim->Instance==TIM6)		//1ms
-  {
-    static uint16_t cnt_5ms = 0;		
+  {	
     static uint16_t cnt_100ms = 0;
     static uint16_t cnt_500ms = 0;
     static uint16_t cnt_60s = 0;
@@ -303,13 +304,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
     task_main();	//主任务循环状态机
 
 		
-		if(++cnt_5ms >= 5)			//200Hz
-		{
-			lv_timer_handler();//给予lvgl画面处理和刷新时间
-			
-    		cnt_5ms = 0;				
-		}
-		
+		get_ADC_data(_index);
 		
 		
 		if(++cnt_100ms >= 100)			//10Hz
@@ -379,14 +374,15 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)//ADC规则组 50us
 	else if (hadc == &hadc3)
 	{
     //测试---------------------------------------------------------
-    static uint16_t _cnt = 0;
+   static uint16_t _cnt = 0;
 
+		if(_cnt >= 400)
+		{
+     _cnt = 0;
+		}	
 
-    if(_cnt++ >= 400)
-    {
-      float sin_data = sin(2 * PI * _cnt / 400);
-      _cnt = 0;
-    }
+		sin_data = (int32_t)( sinf(2 * PI * _cnt / 400) * 3000 );
+		_cnt++;
     //测试end---------------------------------------------------------
 
 		ADC3_to_value();  

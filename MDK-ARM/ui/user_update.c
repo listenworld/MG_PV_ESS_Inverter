@@ -4,6 +4,8 @@ static float sin_angle = 0.0f;   // 正弦角度
 #define SIN_STEP  0.31416f           // 步长，越大波形滚动越快
 #define BUF_SIZE 160  //缓冲区存储400个数据
 
+uint8_t _index = 0;
+
 static lv_obj_t * screen;
 static lv_obj_t * scr_chart;
 static lv_obj_t * fft_background;
@@ -48,7 +50,6 @@ static float current_scale_x = 1.0f;
 static float current_scale_zoom = 1.0f;
 static uint16_t power_val = 50;
 static int32_t temp[BUF_SIZE];
-static uint8_t index = 0;
 static bool Sys_state = false; // 全局记录并网状态 方便按钮切换 false=OFF, true=ON
 static bool Fan_state = false; // 全局记录风扇状态 方便按钮切换 false=OFF, true=ON
 static bool PV_state = false; // 全局记录光伏状态 方便按钮切换 false=OFF, true=ON
@@ -71,7 +72,8 @@ void get_ADC_data(uint8_t index)
 {
     switch(index){
         case 0 :
-        buf_push2((int32_t)AD1_Buf[ADC1_BUS_V]);
+//        buf_push2((int32_t)AD1_Buf[ADC1_BUS_V]);
+				buf_push2(sin_data);
         break;
 
         case 1 :
@@ -594,14 +596,14 @@ static void scroll_left_cb2(lv_event_t * e)
 // 模式切换按钮触发的事件
 static void btn_mode_event_cb2(lv_event_t * e)
 {
-    index = (index + 1) % 7;
-    switch_data_source(index);
+    _index = (_index + 1) % 7;
+    switch_data_source(_index);
 }
 
 // //模式切换操作
 static void switch_mode_change(void)
 {
-    if(index == 0)
+    if(_index == 0)
     {
         lv_dropdown_set_options(dropdown_v_A,"16V\n""8V\n""4V\n""2V");//切换回电压选项
         lv_obj_remove_event_cb(dropdown_v_A,dropdown_A_cb);
@@ -609,7 +611,7 @@ static void switch_mode_change(void)
         lv_chart_set_axis_range(chart,LV_CHART_AXIS_PRIMARY_Y, -4096, 4096); //重置y轴电压模式
 
     }
-    if(index == 4)
+    if(_index == 4)
     {
         lv_dropdown_set_options(dropdown_v_A,"7A\n""3.3A\n""1.6A");
         lv_obj_remove_event_cb(dropdown_v_A,dropdown_v_cb);
@@ -699,7 +701,7 @@ void add_ADC_data(lv_timer_t * t)
     // sin_val5 = 5 * sin(sin_angle) * (20);// （20） 是因无法浮点数 所以使用自倍增提高精度
     // sin_val6 = 2 * (20);
     // sin_val7 = 2 * sin(sin_angle) * (20);
-    get_ADC_data(index);
+    get_ADC_data(_index);
 
     // sin_angle += SIN_STEP;
     // if(sin_angle > 2 * 3.14159f) sin_angle = 0; // 循环复位
@@ -1493,9 +1495,9 @@ void user_chart2_create(void)
     series1 = lv_chart_add_series(chart,lv_color_hex(0x9dfaf6),LV_CHART_AXIS_PRIMARY_Y);
 
     //4.1 局内定时器设定
-     timer1 = lv_timer_create(add_scr_data,120,chart);
+     timer1 = lv_timer_create(add_scr_data,200,chart);
      timer2 = lv_timer_create(add_fft_data,2000,chart_fft);
-     timer3 = lv_timer_create(add_ADC_data,1,NULL);
+//     timer3 = lv_timer_create(add_ADC_data,1,NULL);
 
     // 4.2 如果后续需要修改数据 => 刷新图表
 
