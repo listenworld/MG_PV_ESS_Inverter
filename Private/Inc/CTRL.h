@@ -189,6 +189,8 @@ typedef struct
 
 
 	float SOC;						//电池SOC	
+	float total_Wh;					//总计发电量（Wh）
+	float current_Wh;				//本次运行发电量（Wh）
 }Control_Param_t;
 
 
@@ -254,5 +256,10 @@ float adc_to_temperature(uint16_t adc);
 float ocv_to_soc(float ocv);		//根据电池电压计算SOC
 void BMS_Init(void);				//初始化BMS参数
 float Update_Soc_1ms(float current_A);	//更新电池SOC
+
+float Power_Dispatch(float SOC,float MPPT_P_INPUT);
+
+void EnergyMeter_Init(void);
+inline void EnergyMeter_Accumulate_1ms(float power_w);
 
 #endif

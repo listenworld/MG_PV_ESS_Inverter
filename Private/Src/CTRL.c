@@ -28,7 +28,9 @@ CCMRAM static float SOC_DELTA_PER_AMP = (0.001f / 3600.0f) * (100.0f / BATTERY_C
 // 预计算安时累积常数（可选）
 CCMRAM static float AH_DELTA_PER_AMP = 0.001f / 3600.0f; // = 2.7778e-7 Ah/A
 
-
+//电量计
+// 1ms 对应的小时数： 1 / (1000ms/s * 3600s/h) = 1 / 3,600,000
+static const double MS_TO_HOURS = 1.0 / 3600000.0; 
 
 
 Harmonic_Analyzer_t harmonic_analyzer;	
@@ -653,4 +655,49 @@ float Update_Soc_1ms(float current_A)
     if (battery_soc < 0.0f)   battery_soc = 0.0f;
     
     return battery_soc;
+}
+
+
+float Power_Dispatch(float SOC,float MPPT_P_INPUT)
+{
+	if(SOC < 40.0f)
+	{
+		// 充电模式
+		return MPPT_P_INPUT - 20;
+	}
+	else if(SOC > 80.0f)
+	{
+		// 放电模式
+		return MPPT_P_INPUT + 10;
+	}
+	else
+	{
+		// 平衡模式
+		return MPPT_P_INPUT-3;
+	}
+
+}
+
+
+
+/**
+ * @brief 初始化电量累计器
+ */
+void EnergyMeter_Init(void)
+{
+    control_param.total_Wh = 0.0f;
+	control_param.current_Wh = 0.0f;	
+}
+
+/**
+ * @brief 1ms周期累加函数（必须在严格的1ms中断或定时器回调中调用）
+ * @param meter     累计器指针
+ * @param power_w   当前实测功率 (单位: W)，正数表示发电，负数表示消耗
+ * @note  调用频率必须精确为 1ms/次，否则累计值会偏大或偏小
+ */
+inline void EnergyMeter_Accumulate_1ms(float power_w) 
+{
+    // 核心公式：1ms内产生的电能(Wh) = 功率(W) × (1/3600000)小时
+    control_param.total_Wh += (double)power_w * MS_TO_HOURS;
+	control_param.current_Wh += (double)power_w * MS_TO_HOURS;	
 }
