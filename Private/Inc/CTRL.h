@@ -73,6 +73,7 @@ extern DAC_HandleTypeDef hdac3;
 extern uint16_t AD1_Buf[];
 extern uint16_t AD2_Buf[];
 extern uint16_t AD3_Buf[];
+extern int32_t sin_data ;
 
 extern const float adc_to_temp_table[];
 
