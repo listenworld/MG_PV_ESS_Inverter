@@ -54,8 +54,6 @@ uint16_t AD2_Buf[4];
 uint16_t AD3_Buf[2];
 
 
-
-
 float task_time = 0.0f;	// 任务执行时间，单位为微秒(μs)
 
 

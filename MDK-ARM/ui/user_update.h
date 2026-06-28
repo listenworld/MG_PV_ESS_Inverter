@@ -19,5 +19,5 @@ void add_data2(lv_timer_t * t);
 void add_fft_data(lv_timer_t * t);
 
 extern void get_ADC_data(uint8_t index);
-extern uint8_t _index ;
+extern uint8_t _index;
 #endif

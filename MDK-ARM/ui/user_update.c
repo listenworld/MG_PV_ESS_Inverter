@@ -1,11 +1,8 @@
 #include "user_update.h"
 
-static float sin_angle = 0.0f;   // 正弦角度
-#define SIN_STEP  0.31416f           // 步长，越大波形滚动越快
 #define BUF_SIZE 160  //缓冲区存储400个数据
 
 uint8_t _index = 0;
-
 static lv_obj_t * screen;
 static lv_obj_t * scr_chart;
 static lv_obj_t * fft_background;
@@ -16,10 +13,8 @@ static lv_chart_series_t * series1;
 static lv_chart_series_t * series2;
 static lv_timer_t * timer1;
 static lv_timer_t * timer2;
-static lv_timer_t * timer3;
 
 static lv_obj_t * label_THD_value;
-static lv_obj_t * chinese_channal_data;
 static lv_obj_t * chinese_channal;
 static lv_obj_t * chinese_Fan;
 static lv_obj_t * chinese_PV;
@@ -605,7 +600,7 @@ static void switch_mode_change(void)
 {
     if(_index == 0)
     {
-        lv_dropdown_set_options(dropdown_v_A,"16V\n""8V\n""4V\n""2V");//切换回电压选项
+        lv_dropdown_set_options(dropdown_v_A,"16.5V\n""8V\n""4V\n""2V");//切换回电压选项
         lv_obj_remove_event_cb(dropdown_v_A,dropdown_A_cb);
         lv_obj_add_event_cb(dropdown_v_A, dropdown_v_cb,LV_EVENT_VALUE_CHANGED, NULL);
         lv_chart_set_axis_range(chart,LV_CHART_AXIS_PRIMARY_Y, -4096, 4096); //重置y轴电压模式
@@ -628,55 +623,39 @@ void switch_data_source(uint8_t index)
         case 0 :
         lv_label_set_text(chinese_channal," 母线电压 ");
         lv_obj_set_pos(chinese_channal,0,12);
-        lv_label_set_text(chinese_channal_data," 母线电压 ");
-        lv_obj_set_pos(chinese_channal_data,10,5);
 
         switch_mode_change();
-
         break;
 
         case 1 :
         lv_label_set_text(chinese_channal," 电网电压 ");
         lv_obj_set_pos(chinese_channal,0,12);
-        lv_label_set_text(chinese_channal_data," 电网电压 ");
-        lv_obj_set_pos(chinese_channal_data,10,5);
         break;
 
         case 2 :
         lv_label_set_text(chinese_channal," 电池电压 ");
         lv_obj_set_pos(chinese_channal,0,12);
-        lv_label_set_text(chinese_channal_data," 电池电压 ");
-        lv_obj_set_pos(chinese_channal_data,10,5);
         break;
 
         case 3 :
         lv_label_set_text(chinese_channal," 光伏电压 ");
         lv_obj_set_pos(chinese_channal,0,12);
-        lv_label_set_text(chinese_channal_data," 光伏电压 ");
-        lv_obj_set_pos(chinese_channal_data,10,5);
-
         break;
 
         case 4 :
         lv_label_set_text(chinese_channal," 电感电流 ");
         lv_obj_set_pos(chinese_channal,0,12);
-        lv_label_set_text(chinese_channal_data," 电感电流 ");
-        lv_obj_set_pos(chinese_channal_data,10,5);
         switch_mode_change();
         break;
 
         case 5 :
         lv_label_set_text(chinese_channal," 电池电流 ");
         lv_obj_set_pos(chinese_channal,0,12);
-        lv_label_set_text(chinese_channal_data," 电池电流 ");
-        lv_obj_set_pos(chinese_channal_data,10,5);
         break;
 
         case 6 :
         lv_label_set_text(chinese_channal," 光伏电流 ");
         lv_obj_set_pos(chinese_channal,0,12);
-        lv_label_set_text(chinese_channal_data," 光伏电流 ");
-        lv_obj_set_pos(chinese_channal_data,10,5);
         break;
 
     default:
@@ -692,33 +671,20 @@ void add_scr_data(lv_timer_t * t)
 		lv_chart_set_series_ext_y_array(chart,series1,temp);
 }
 
-void add_ADC_data(lv_timer_t * t)
-{
-    // sin_val = 50 * (4);
-    // sin_val2 = 36 * sin(sin_angle) * (4);
-    // sin_val3 = 30 * (4);
-    // sin_val4 = 25 * sin(sin_angle) * (4);
-    // sin_val5 = 5 * sin(sin_angle) * (20);// （20） 是因无法浮点数 所以使用自倍增提高精度
-    // sin_val6 = 2 * (20);
-    // sin_val7 = 2 * sin(sin_angle) * (20);
-    get_ADC_data(_index);
-
-    // sin_angle += SIN_STEP;
-    // if(sin_angle > 2 * 3.14159f) sin_angle = 0; // 循环复位
-
-}
-
 //数据传输
 static lv_coord_t chart_data[26];  // 静态数组，只分配一次
-float pref_val = 50.00f;
-float max_val = 20.00f;
-float min_val = 2.00f;
-float aver_val = 3.00f;
-float RMS_val = 3.50f;
-float max_max_val = 8.00f;
-float Grid_val = 100.00f;
-float PV_val = 30.00f;
+float thd_val = 1.25f;
+float Bus_v_val = 50.00f;
+float Grid_v_val = 20.00f;
+float Batt_v_val = 25.00f;
+float PV_v_val = 35.00f;
+float IL_val = 3.50f;
+float Batt_i_val = 3.00f;
+float PV_i_val = 4.00f;
+float Grid_p_val = 100.00f;
+float PV_p_val = 30.00f;
 float temp_val = 40.00f;
+float SOC_val = 60.00f;
 
 void add_fft_data(lv_timer_t * t)
 {
@@ -729,7 +695,7 @@ void add_fft_data(lv_timer_t * t)
 
     for(int i = 0; i < 26; i++) 
     {
-        lv_coord_t val = harmonic_analyzer.result.harmonics[i];
+        lv_coord_t val = harmonic_analyzer.result.harmonics[i] * 100; //*100 百分比
         chart_data[i] = val;
     }
 
@@ -800,41 +766,47 @@ void user_chart2_create(void)
 
 
     #pragma region 1.5 创建文本
-    lv_obj_t * chinese = lv_label_create(scr_data);
+     lv_obj_t * chinese = lv_label_create(scr_data);
     lv_obj_set_style_text_font(chinese,&noto_sans_sc_16,0);
-    lv_label_set_text(chinese," 频率: ");
+    lv_label_set_text(chinese," 母线电压: ");
     lv_obj_set_style_text_color(chinese, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(chinese,10,30);
+    lv_obj_set_pos(chinese,10,15);
 
     chinese = lv_label_create(scr_data);
     lv_obj_set_style_text_font(chinese,&noto_sans_sc_16,0);
-    lv_label_set_text(chinese," 最大值: ");
+    lv_label_set_text(chinese," 电网电压: ");
     lv_obj_set_style_text_color(chinese, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(chinese,10,50);
+    lv_obj_set_pos(chinese,10,35);
 
     chinese = lv_label_create(scr_data);
     lv_obj_set_style_text_font(chinese,&noto_sans_sc_16,0);
-    lv_label_set_text(chinese," 最小值: ");
+    lv_label_set_text(chinese," 电池电压: ");
     lv_obj_set_style_text_color(chinese, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(chinese,10,70);
+    lv_obj_set_pos(chinese,10,55);
 
     chinese = lv_label_create(scr_data);
     lv_obj_set_style_text_font(chinese,&noto_sans_sc_16,0);
-    lv_label_set_text(chinese," 平均值: ");
+    lv_label_set_text(chinese," 光伏电压: ");
     lv_obj_set_style_text_color(chinese, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(chinese,10,90);
+    lv_obj_set_pos(chinese,10,75);
 
     chinese = lv_label_create(scr_data);
     lv_obj_set_style_text_font(chinese,&noto_sans_sc_16,0);
-    lv_label_set_text(chinese," 有效值: ");
+    lv_label_set_text(chinese," 电感电流: ");
     lv_obj_set_style_text_color(chinese, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(chinese,10,110);
+    lv_obj_set_pos(chinese,10,95);
 
     chinese = lv_label_create(scr_data);
     lv_obj_set_style_text_font(chinese,&noto_sans_sc_16,0);
-    lv_label_set_text(chinese," 峰峰值: ");
+    lv_label_set_text(chinese," 电池电流: ");
     lv_obj_set_style_text_color(chinese, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(chinese,10,130);
+    lv_obj_set_pos(chinese,10,115);
+
+    chinese = lv_label_create(scr_data);
+    lv_obj_set_style_text_font(chinese,&noto_sans_sc_16,0);
+    lv_label_set_text(chinese," 光伏电流: ");
+    lv_obj_set_style_text_color(chinese, lv_color_hex(0xfbfefc), LV_PART_MAIN);
+    lv_obj_set_pos(chinese,10,135);
 
     chinese = lv_label_create(scr_master);
     lv_obj_set_style_text_font(chinese,&noto_sans_sc_24,0);
@@ -846,19 +818,31 @@ void user_chart2_create(void)
     lv_obj_set_style_text_font(chinese,&noto_sans_sc_16,0);
     lv_label_set_text(chinese," 并网功率: ");
     lv_obj_set_style_text_color(chinese, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(chinese,10,150);
+    lv_obj_set_pos(chinese,10,155);
 
     chinese = lv_label_create(scr_data);
     lv_obj_set_style_text_font(chinese,&noto_sans_sc_16,0);
     lv_label_set_text(chinese," 光伏功率: ");
     lv_obj_set_style_text_color(chinese, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(chinese,10,170);
+    lv_obj_set_pos(chinese,10,175);
 
     chinese = lv_label_create(scr_data);
+    lv_obj_set_style_text_font(chinese,&lv_font_montserrat_16,0);
+    lv_label_set_text(chinese," THD: ");
+    lv_obj_set_style_text_color(chinese, lv_color_hex(0xfbfefc), LV_PART_MAIN);
+    lv_obj_set_pos(chinese,10,195);
+
+    chinese = lv_label_create(scr_master);
     lv_obj_set_style_text_font(chinese,&noto_sans_sc_16,0);
     lv_label_set_text(chinese," 温度: ");
     lv_obj_set_style_text_color(chinese, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(chinese,10,190);
+    lv_obj_set_pos(chinese,10,155);
+
+    chinese = lv_label_create(scr_master);
+    lv_obj_set_style_text_font(chinese,&lv_font_montserrat_16,0);
+    lv_label_set_text(chinese," SOC: ");
+    lv_obj_set_style_text_color(chinese, lv_color_hex(0xfbfefc), LV_PART_MAIN);
+    lv_obj_set_pos(chinese,10,180);
 
     chinese = lv_label_create(scr_master);
     lv_obj_set_style_text_font(chinese,&noto_sans_sc_16,0);
@@ -915,110 +899,138 @@ void user_chart2_create(void)
     lv_obj_set_pos(chinese_channal,0,12);
 
     //data界面数据单位
-    chinese_channal_data = lv_label_create(scr_data);
-    lv_obj_set_style_text_font(chinese_channal_data,&noto_sans_sc_16,0);
-    lv_label_set_text(chinese_channal_data," 母线电压 ");
-    lv_obj_set_style_text_color(chinese_channal_data, lv_color_hex(0xFFFACD), LV_PART_MAIN);
-    lv_obj_set_pos(chinese_channal_data,10,5);
 
     lv_obj_t * data = lv_label_create(scr_data);
     lv_obj_t * uint = lv_label_create(scr_data);
     lv_obj_set_style_text_font(data,&lv_font_montserrat_16,0);
     lv_obj_set_style_text_font(uint,&lv_font_montserrat_16,0);
-    lv_label_set_text_fmt(data,"%.2f",pref_val);
-    lv_label_set_text(uint,"Hz");
+    lv_label_set_text_fmt(data,"%.2f",Bus_v_val);
+    lv_label_set_text(uint,"V");
     lv_obj_set_style_text_color(data, lv_color_hex(0xfbfefc), LV_PART_MAIN);
     lv_obj_set_style_text_color(uint, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(data,150,30);
-    lv_obj_set_pos(uint,215,30);
+    lv_obj_set_pos(data,150,15);
+    lv_obj_set_pos(uint,215,15);
 
     data = lv_label_create(scr_data);
     uint = lv_label_create(scr_data);
     lv_obj_set_style_text_font(data,&lv_font_montserrat_16,0);
     lv_obj_set_style_text_font(uint,&lv_font_montserrat_16,0);
-    lv_label_set_text_fmt(data,"%.2f",max_val);
-    lv_label_set_text(uint,"V/A");
+    lv_label_set_text_fmt(data,"%.2f",Grid_v_val);
+    lv_label_set_text(uint,"V");
     lv_obj_set_style_text_color(data, lv_color_hex(0xfbfefc), LV_PART_MAIN);
     lv_obj_set_style_text_color(uint, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(data,150,50);
-    lv_obj_set_pos(uint,215,50);
+    lv_obj_set_pos(data,150,35);
+    lv_obj_set_pos(uint,215,35);
 
     data = lv_label_create(scr_data);
     uint = lv_label_create(scr_data);
     lv_obj_set_style_text_font(data,&lv_font_montserrat_16,0);
     lv_obj_set_style_text_font(uint,&lv_font_montserrat_16,0);
-    lv_label_set_text_fmt(data,"%.2f",min_val);
-    lv_label_set_text(uint,"V/A");
+    lv_label_set_text_fmt(data,"%.2f",Batt_v_val);
+    lv_label_set_text(uint,"V");
     lv_obj_set_style_text_color(data, lv_color_hex(0xfbfefc), LV_PART_MAIN);
     lv_obj_set_style_text_color(uint, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(data,150,70);
-    lv_obj_set_pos(uint,215,70);
+    lv_obj_set_pos(data,150,55);
+    lv_obj_set_pos(uint,215,55);
 
     data = lv_label_create(scr_data);
     uint = lv_label_create(scr_data);
     lv_obj_set_style_text_font(data,&lv_font_montserrat_16,0);
     lv_obj_set_style_text_font(uint,&lv_font_montserrat_16,0);
-    lv_label_set_text_fmt(data,"%.2f",aver_val);
-    lv_label_set_text(uint,"V/A");
+    lv_label_set_text_fmt(data,"%.2f",PV_v_val);
+    lv_label_set_text(uint,"V");
     lv_obj_set_style_text_color(data, lv_color_hex(0xfbfefc), LV_PART_MAIN);
     lv_obj_set_style_text_color(uint, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(data,150,90);
-    lv_obj_set_pos(uint,215,90);
+    lv_obj_set_pos(data,150,75);
+    lv_obj_set_pos(uint,215,75);
 
     data = lv_label_create(scr_data);
     uint = lv_label_create(scr_data);
     lv_obj_set_style_text_font(data,&lv_font_montserrat_16,0);
     lv_obj_set_style_text_font(uint,&lv_font_montserrat_16,0);
-    lv_label_set_text_fmt(data,"%.2f",RMS_val);
-    lv_label_set_text(uint,"V/A");
+    lv_label_set_text_fmt(data,"%.2f",IL_val);
+    lv_label_set_text(uint,"A");
     lv_obj_set_style_text_color(data, lv_color_hex(0xfbfefc), LV_PART_MAIN);
     lv_obj_set_style_text_color(uint, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(data,150,110);
-    lv_obj_set_pos(uint,215,110);
+    lv_obj_set_pos(data,150,95);
+    lv_obj_set_pos(uint,215,95);
 
     data = lv_label_create(scr_data);
     uint = lv_label_create(scr_data);
     lv_obj_set_style_text_font(data,&lv_font_montserrat_16,0);
     lv_obj_set_style_text_font(uint,&lv_font_montserrat_16,0);
-    lv_label_set_text_fmt(data,"%.2f",max_max_val);
-    lv_label_set_text(uint,"V/A");
+    lv_label_set_text_fmt(data,"%.2f",Batt_i_val);
+    lv_label_set_text(uint,"A");
     lv_obj_set_style_text_color(data, lv_color_hex(0xfbfefc), LV_PART_MAIN);
     lv_obj_set_style_text_color(uint, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(data,150,130);
-    lv_obj_set_pos(uint,215,130);
+    lv_obj_set_pos(data,150,115);
+    lv_obj_set_pos(uint,215,115);
 
     data = lv_label_create(scr_data);
     uint = lv_label_create(scr_data);
     lv_obj_set_style_text_font(data,&lv_font_montserrat_16,0);
     lv_obj_set_style_text_font(uint,&lv_font_montserrat_16,0);
-    lv_label_set_text_fmt(data,"%.2f",Grid_val);
+    lv_label_set_text_fmt(data,"%.2f",PV_i_val);
+    lv_label_set_text(uint,"A");
+    lv_obj_set_style_text_color(data, lv_color_hex(0xfbfefc), LV_PART_MAIN);
+    lv_obj_set_style_text_color(uint, lv_color_hex(0xfbfefc), LV_PART_MAIN);
+    lv_obj_set_pos(data,150,135);
+    lv_obj_set_pos(uint,215,135);
+
+    data = lv_label_create(scr_data);
+    uint = lv_label_create(scr_data);
+    lv_obj_set_style_text_font(data,&lv_font_montserrat_16,0);
+    lv_obj_set_style_text_font(uint,&lv_font_montserrat_16,0);
+    lv_label_set_text_fmt(data,"%.2f",Grid_p_val);
     lv_label_set_text(uint,"W");
     lv_obj_set_style_text_color(data, lv_color_hex(0xfbfefc), LV_PART_MAIN);
     lv_obj_set_style_text_color(uint, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(data,150,150);
-    lv_obj_set_pos(uint,215,150);
+    lv_obj_set_pos(data,150,155);
+    lv_obj_set_pos(uint,215,155);
 
     data = lv_label_create(scr_data);
     uint = lv_label_create(scr_data);
     lv_obj_set_style_text_font(data,&lv_font_montserrat_16,0);
     lv_obj_set_style_text_font(uint,&lv_font_montserrat_16,0);
-    lv_label_set_text_fmt(data,"%.2f",PV_val);
+    lv_label_set_text_fmt(data,"%.2f",PV_p_val);
     lv_label_set_text(uint,"W");
     lv_obj_set_style_text_color(data, lv_color_hex(0xfbfefc), LV_PART_MAIN);
     lv_obj_set_style_text_color(uint, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(data,150,170);
-    lv_obj_set_pos(uint,215,170);
+    lv_obj_set_pos(data,150,175);
+    lv_obj_set_pos(uint,215,175);
 
-    data = lv_label_create(scr_data);
-    uint = lv_label_create(scr_data);
+    data = lv_label_create(scr_master);
+    uint = lv_label_create(scr_master);
     lv_obj_set_style_text_font(data,&lv_font_montserrat_16,0);
     lv_obj_set_style_text_font(uint,&lv_font_montserrat_16,0);
     lv_label_set_text_fmt(data,"%.2f",temp_val);
     lv_label_set_text(uint,"°C");
     lv_obj_set_style_text_color(data, lv_color_hex(0xfbfefc), LV_PART_MAIN);
     lv_obj_set_style_text_color(uint, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(data,150,190);
-    lv_obj_set_pos(uint,215,190);
+    lv_obj_set_pos(data,60,155);
+    lv_obj_set_pos(uint,110,155);
+
+    data = lv_label_create(scr_master);
+    uint = lv_label_create(scr_master);
+    lv_obj_set_style_text_font(data,&lv_font_montserrat_16,0);
+    lv_obj_set_style_text_font(uint,&lv_font_montserrat_16,0);
+    lv_label_set_text_fmt(data,"%.2f",SOC_val);
+    lv_label_set_text(uint," %");
+    lv_obj_set_style_text_color(data, lv_color_hex(0xfbfefc), LV_PART_MAIN);
+    lv_obj_set_style_text_color(uint, lv_color_hex(0xfbfefc), LV_PART_MAIN);
+    lv_obj_set_pos(data,60,180);
+    lv_obj_set_pos(uint,110,180);
+
+    data = lv_label_create(scr_master);
+    uint = lv_label_create(scr_master);
+    lv_obj_set_style_text_font(data,&lv_font_montserrat_16,0);
+    lv_obj_set_style_text_font(uint,&lv_font_montserrat_16,0);
+    lv_label_set_text_fmt(data,"%.2f",thd_val);
+    lv_label_set_text(uint," %");
+    lv_obj_set_style_text_color(data, lv_color_hex(0xfbfefc), LV_PART_MAIN);
+    lv_obj_set_style_text_color(uint, lv_color_hex(0xfbfefc), LV_PART_MAIN);
+    lv_obj_set_pos(data,60,195);
+    lv_obj_set_pos(uint,110,195);
 
     //并网设置界面
     uint = lv_label_create(scr_settings);
@@ -1495,7 +1507,7 @@ void user_chart2_create(void)
     series1 = lv_chart_add_series(chart,lv_color_hex(0x9dfaf6),LV_CHART_AXIS_PRIMARY_Y);
 
     //4.1 局内定时器设定
-     timer1 = lv_timer_create(add_scr_data,200,chart);
+     timer1 = lv_timer_create(add_scr_data,180,chart);
      timer2 = lv_timer_create(add_fft_data,2000,chart_fft);
 //     timer3 = lv_timer_create(add_ADC_data,1,NULL);
 
