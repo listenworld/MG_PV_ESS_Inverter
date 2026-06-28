@@ -1021,16 +1021,16 @@ void user_chart2_create(void)
     lv_obj_set_pos(data,60,180);
     lv_obj_set_pos(uint,110,180);
 
-    data = lv_label_create(scr_master);
-    uint = lv_label_create(scr_master);
+    data = lv_label_create(scr_data);
+    uint = lv_label_create(scr_data);
     lv_obj_set_style_text_font(data,&lv_font_montserrat_16,0);
     lv_obj_set_style_text_font(uint,&lv_font_montserrat_16,0);
     lv_label_set_text_fmt(data,"%.2f",thd_val);
     lv_label_set_text(uint," %");
     lv_obj_set_style_text_color(data, lv_color_hex(0xfbfefc), LV_PART_MAIN);
     lv_obj_set_style_text_color(uint, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(data,60,195);
-    lv_obj_set_pos(uint,110,195);
+    lv_obj_set_pos(data,152,195);
+    lv_obj_set_pos(uint,215,195);
 
     //并网设置界面
     uint = lv_label_create(scr_settings);
