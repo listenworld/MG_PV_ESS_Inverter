@@ -4,26 +4,70 @@
 #include "LCD.h"
 
 uint8_t current_lcd_dir = LCD_DEFAULT_DIR;
+
+static volatile uint8_t i2c4_dma_ready = 0;
+
+void HAL_I2C_MemRxCpltCallback(I2C_HandleTypeDef *hi2c)
+{
+    if (hi2c == &hi2c4) {
+        i2c4_dma_ready = 1;
+    }
+}
+
+void HAL_I2C_MemTxCpltCallback(I2C_HandleTypeDef *hi2c)
+{
+    if (hi2c == &hi2c4) {
+        i2c4_dma_ready = 1;
+    }
+}
+
+// 如果DMA出错也要处理，防止死等
+void HAL_I2C_ErrorCallback(I2C_HandleTypeDef *hi2c)
+{
+    if (hi2c == &hi2c4) {
+        i2c4_dma_ready = 1; // 同样置位，让主循环退出等待
+    }
+}
+
 // 向 FT6336 写入寄存器数据
 uint8_t FT6336_WR_Reg(uint16_t reg, uint8_t *buf, uint8_t len)
 {
-    // 调用 HAL 库的 I2C 内存写函数
-    // 自动处理: Start -> 设备地址 -> 寄存器地址 -> 发送数据 -> Stop
-    if (HAL_I2C_Mem_Write(&hi2c4, FT_DEV_ADDR, reg, I2C_MEMADD_SIZE_8BIT, buf, len, 100) == HAL_OK)
+    i2c4_dma_ready = 0;  // 清除标志
+    
+    if (HAL_I2C_Mem_Write_DMA(&hi2c4, FT_DEV_ADDR, reg, I2C_MEMADD_SIZE_8BIT, buf, len) != HAL_OK)
     {
-        return 0; // 写入成功
+        return 1; // DMA启动失败
     }
-    return 1; // 写入失败
+    
+    // 等待DMA传输完成（建议加超时防止意外卡死）
+    uint32_t timeout = 10; // 10ms超时
+    while (i2c4_dma_ready == 0)
+    {
+        if (--timeout == 0) return 2; // 超时返回
+        HAL_Delay(1);
+    }
+    return 0; // 成功
 }
 
-// 从 FT6336 读取寄存器数据
-void FT6336_RD_Reg(uint16_t reg, uint8_t *buf, uint8_t len)
+// 4. 修改后的读寄存器函数
+uint8_t FT6336_RD_Reg(uint16_t reg, uint8_t *buf, uint8_t len)
 {
-    // 调用 HAL 库的 I2C 内存读函数
-    // 自动处理: Start -> 设备地址(写) -> 寄存器地址 -> ReStart -> 设备地址(读) -> 读取数据 -> Stop
-    HAL_I2C_Mem_Read(&hi2c4, FT_DEV_ADDR, reg, I2C_MEMADD_SIZE_8BIT, buf, len, 100);
+    i2c4_dma_ready = 0;  // 清除标志
+    
+    if (HAL_I2C_Mem_Read_DMA(&hi2c4, FT_DEV_ADDR, reg, I2C_MEMADD_SIZE_8BIT, buf, len) != HAL_OK)
+    {
+        return 1; // DMA启动失败
+    }
+    
+    // 等待DMA读完，buf里的数据才真正有效
+    uint8_t timeout = 10;
+    while (i2c4_dma_ready == 0)
+    {
+        if (--timeout == 0) return 2;
+        HAL_Delay(1);
+    }
+    return 0; // 成功，buf 数据现已可用
 }
-
 // 初始化 FT6336 触摸芯片
 void FT6336_Init(void)
 {

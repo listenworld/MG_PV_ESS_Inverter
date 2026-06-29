@@ -19,7 +19,7 @@ extern I2C_HandleTypeDef hi2c4; // 引用 CubeMX 生成的 I2C4 句柄
 
 // --- 函数声明 ---
 uint8_t FT6336_WR_Reg(uint16_t reg, uint8_t *buf, uint8_t len);
-void FT6336_RD_Reg(uint16_t reg, uint8_t *buf, uint8_t len);
+uint8_t FT6336_RD_Reg(uint16_t reg, uint8_t *buf, uint8_t len);
 void FT6336_Init(void);
 uint8_t FT6336_Scan(uint8_t mode);
 
