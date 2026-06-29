@@ -16,11 +16,9 @@ static lv_timer_t * timer2;
 
 static lv_obj_t * label_THD_value;
 static lv_obj_t * chinese_channal;
-static lv_obj_t * chinese_Fan;
 static lv_obj_t * chinese_PV;
 static lv_obj_t * chinese_INV;
 static lv_obj_t * label_Sys_state;
-static lv_obj_t * label_Fan_state;
 static lv_obj_t * label_PV_state;
 static lv_obj_t * label_INV_state;
 static lv_obj_t * label_liwang;
@@ -45,14 +43,11 @@ static lv_obj_t * label_PV_p_val;
 
 
 
-static lv_obj_t * data;
-
 static lv_obj_t * btn_auto;
 static lv_obj_t * btn_output;
 static lv_obj_t * btn_add;
 static lv_obj_t * btn_reduce;
 static lv_obj_t * btn_set;
-static lv_obj_t * btn_Fan;
 static lv_obj_t * btn_PV;
 static lv_obj_t * btn_INV;
 
@@ -63,7 +58,6 @@ static float current_scale_zoom = 1.0f;
 static uint16_t power_val = 50;
 static int32_t temp[BUF_SIZE];
 static bool Sys_state = false; // 全局记录并网状态 方便按钮切换 false=OFF, true=ON
-static bool Fan_state = false; // 全局记录风扇状态 方便按钮切换 false=OFF, true=ON
 static bool PV_state = false; // 全局记录光伏状态 方便按钮切换 false=OFF, true=ON
 static bool liwang_state = false; // 全局记录离网状态 方便按钮切换 false=OFF, true=ON
 static bool auto_state = false; // 全局记录自动状态 方便按钮切换 false=OFF, true=ON
@@ -363,13 +357,10 @@ static void btn_Sys_event_cb2(lv_event_t * e)
     if(Sys_state) {
         lv_label_set_text(label_Sys_state, "ON");
         lv_obj_set_style_text_color(label_Sys_state, lv_color_hex(0x90EE90), LV_PART_MAIN);  // 绿色
-        lv_obj_remove_flag(btn_Fan, LV_OBJ_FLAG_HIDDEN);
         lv_obj_remove_flag(btn_PV, LV_OBJ_FLAG_HIDDEN);
         lv_obj_remove_flag(btn_INV, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_remove_flag(chinese_Fan, LV_OBJ_FLAG_HIDDEN);
         lv_obj_remove_flag(chinese_PV, LV_OBJ_FLAG_HIDDEN);
         lv_obj_remove_flag(chinese_INV, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_remove_flag(label_Fan_state, LV_OBJ_FLAG_HIDDEN);
         lv_obj_remove_flag(label_PV_state, LV_OBJ_FLAG_HIDDEN);
         lv_obj_remove_flag(label_INV_state, LV_OBJ_FLAG_HIDDEN);
         // 这里加上实际开电池的代码
@@ -377,18 +368,13 @@ static void btn_Sys_event_cb2(lv_event_t * e)
     } else {
         lv_label_set_text(label_Sys_state, "OFF");
         lv_obj_set_style_text_color(label_Sys_state, lv_color_hex(0xFF6666), LV_PART_MAIN);  // 红色表示关闭
-        lv_obj_add_flag(btn_Fan, LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_flag(btn_PV, LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_flag(btn_INV, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_add_flag(chinese_Fan, LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_flag(chinese_PV, LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_flag(chinese_INV, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_add_flag(label_Fan_state, LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_flag(label_PV_state, LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_flag(label_INV_state, LV_OBJ_FLAG_HIDDEN);
-
-        lv_label_set_text(label_Fan_state, "OFF");
-        lv_obj_set_style_text_color(label_Fan_state, lv_color_hex(0xFF6666), LV_PART_MAIN);  // 红色表示关闭
+        
         lv_label_set_text(label_PV_state, "OFF");
         lv_obj_set_style_text_color(label_PV_state, lv_color_hex(0xFF6666), LV_PART_MAIN);  // 红色表示关闭
         lv_label_set_text(label_INV_state, "OFF");
@@ -403,25 +389,7 @@ static void btn_Sys_event_cb2(lv_event_t * e)
 
     }
 }
-// Fan 按钮的触发事件
-static void btn_Fan_event_cb2(lv_event_t * e)
-{
-    Fan_state = !Fan_state;  // 切换状态
 
-    if(Fan_state) {
-        lv_label_set_text(label_Fan_state, "ON");
-        lv_obj_set_style_text_color(label_Fan_state, lv_color_hex(0x90EE90), LV_PART_MAIN);  // 绿色
-        // 这里加上实际 开风扇 的代码
-				state_machine.flag_t.start_fan_flag = 1;  
-
-    } else {
-        lv_label_set_text(label_Fan_state, "OFF");
-        lv_obj_set_style_text_color(label_Fan_state, lv_color_hex(0xFF6666), LV_PART_MAIN);  // 红色表示关闭
-        // 这里加上实际 关风扇 的代码
-				state_machine.flag_t.start_fan_flag = 0;  
-
-    }
-}
 // PV 按钮的触发事件
 static void btn_PV_event_cb2(lv_event_t * e)
 {
@@ -910,18 +878,6 @@ void user_chart2_create(void)
     lv_obj_set_style_text_color(label_Sys_state, lv_color_hex(0xFF6666), LV_PART_MAIN);
     lv_obj_set_pos(label_Sys_state,185,25);
 
-    chinese_Fan = lv_label_create(scr_master);
-    lv_obj_set_style_text_font(chinese_Fan,&noto_sans_sc_16,0);
-    lv_label_set_text(chinese_Fan," 风扇: ");
-    lv_obj_set_style_text_color(chinese_Fan, lv_color_hex(0xFFFACD), LV_PART_MAIN);
-    lv_obj_set_pos(chinese_Fan,140,75);
-
-    label_Fan_state = lv_label_create(scr_master);
-    lv_obj_set_style_text_font(label_Fan_state,&lv_font_montserrat_16,0);
-    lv_label_set_text(label_Fan_state,"OFF");
-    lv_obj_set_style_text_color(label_Fan_state, lv_color_hex(0xFF6666), LV_PART_MAIN);
-    lv_obj_set_pos(label_Fan_state,185,75);
-
     chinese_PV = lv_label_create(scr_master);
     lv_obj_set_style_text_font(chinese_PV,&noto_sans_sc_16,0);
     lv_label_set_text(chinese_PV," 光伏: ");
@@ -1254,20 +1210,6 @@ void user_chart2_create(void)
     lv_obj_set_style_text_font(label_Sys,&lv_font_montserrat_12,0);
     lv_label_set_text(label_Sys,"Sys ");
     lv_obj_add_event_cb(btn_Sys,btn_Sys_event_cb2,LV_EVENT_CLICKED,NULL);
-
-    btn_Fan = lv_btn_create(scr_master);
-    lv_obj_set_style_radius(btn_Fan,8,LV_PART_MAIN);//设置圆角
-    lv_obj_set_style_bg_color(btn_Fan,lv_color_hex(0x3B82F6),LV_PART_MAIN);
-    lv_obj_set_style_bg_grad_color(btn_Fan,lv_color_hex(0x001725),LV_PART_MAIN);
-    lv_obj_set_style_bg_grad_dir(btn_Fan,LV_GRAD_DIR_VER,LV_PART_MAIN); // 垂直渐变
-    lv_obj_set_style_shadow_width(btn_Fan,0,LV_PART_MAIN);
-    lv_obj_set_style_border_color(btn_Fan, lv_color_hex(0x001725), LV_PART_MAIN);
-    lv_obj_set_style_border_width(btn_Fan,1,LV_PART_MAIN);
-    lv_obj_align(btn_Fan,LV_ALIGN_TOP_LEFT,260,67);
-    lv_obj_t * label_Fan = lv_label_create(btn_Fan);
-    lv_obj_set_style_text_font(label_Fan,&lv_font_montserrat_12,0);
-    lv_label_set_text(label_Fan,"Fan");
-    lv_obj_add_event_cb(btn_Fan,btn_Fan_event_cb2,LV_EVENT_CLICKED,NULL);
 
     btn_PV = lv_btn_create(scr_master);
     lv_obj_set_style_radius(btn_PV,8,LV_PART_MAIN);//设置圆角
@@ -1648,13 +1590,10 @@ void user_chart2_create(void)
 				
 		//初始化隐藏
 		//主菜单界面的 开启设备 内容
-    lv_obj_add_flag(btn_Fan, LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(btn_PV, LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(btn_INV, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_add_flag(chinese_Fan, LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(chinese_PV, LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(chinese_INV, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_add_flag(label_Fan_state, LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(label_PV_state, LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(label_INV_state, LV_OBJ_FLAG_HIDDEN);		
 
