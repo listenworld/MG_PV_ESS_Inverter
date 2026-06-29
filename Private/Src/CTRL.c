@@ -12,28 +12,32 @@ CCMRAM VSG_t vsg;
 CCMRAM SOGI_PLL_t sogi_pll_UG;	
 CCMRAM RMS_t rms_UO;
 CCMRAM RMS_t rms_UG;	
+CCMRAM RMS_t rms_IL;	
 CCMRAM PQ_t pq;	
 
 
 CCMRAM PI_Position_t pi_bat_v;
 CCMRAM PI_Position_t pi_bat_i;
+
+LPF_1st lpf_1st_BAT_I;
+
 CCMRAM PI_Position_t pi_mppt_v;
 
 // BMS 相关全局变量-----------------
 CCMRAM static float battery_soc = 50.0f;          // 当前 SOC（%）
 CCMRAM static float accumulated_Ah = 0.0f;        // 累积安时数（Ah）
-// 预计算常数：1ms 内，1A 电流对应的 SOC 变化量 (%)
-// 计算过程：1A * (0.001s / 3600s) / 6Ah * 100% = 2.7778e-6 %
-CCMRAM static float SOC_DELTA_PER_AMP = (0.001f / 3600.0f) * (100.0f / BATTERY_CAPACITY_AH);
+// 预计算常数：100ms 内，1A 电流对应的 SOC 变化量 (%)
+// 计算过程：1A * (0.1s / 3600s) / 6Ah * 100% = 2.7778e-4 %
+CCMRAM static float SOC_DELTA_PER_AMP = (0.1f / 3600.0f) * (100.0f / BATTERY_CAPACITY_AH);
 // 预计算安时累积常数（可选）
-CCMRAM static float AH_DELTA_PER_AMP = 0.001f / 3600.0f; // = 2.7778e-7 Ah/A
+CCMRAM static float AH_DELTA_PER_AMP = 0.1f / 3600.0f; // = 2.7778e-5 Ah/A
 
 //电量计
 // 1ms 对应的小时数： 1 / (1000ms/s * 3600s/h) = 1 / 3,600,000
-static const double MS_TO_HOURS = 1.0 / 3600000.0; 
+static const float MS_TO_HOURS = 1.0f / 3600000.0f; 
 
 
-Harmonic_Analyzer_t harmonic_analyzer;	
+Harmonic_Analyzer_t harmonic_analyzer = {0};	
 
 
 
@@ -57,6 +61,10 @@ void CTRL_Init(void)
 	control_param.Qref = 0.0f;
 
 
+	state_machine.flag_t.data_ui_flag = 0;	//默认不显示数据界面	
+	state_machine.flag_t.auto_dispatch_en = 0;	//默认手动模式
+	state_machine.flag_t.start_fan_flag = 0;	//默认不启动风扇	
+	state_machine.flag_t.FFT_en = 0;		//默认禁用FFT分析
 
 	/*-------------------------------------逆变器参数-------------------------------------*/	
 	/* 初始化逆变器控制参数 */
@@ -68,6 +76,9 @@ void CTRL_Init(void)
 	PI_Position_Init(&pi_bat_v, 1.0f, 1.0f,0.00005f, BAT_CURRENT_MIN, BAT_CURRENT_MAX,BAT_CURRENT_MIN, BAT_CURRENT_MAX);
 	PI_Position_Init(&pi_bat_i, 0.0055f, 7.0f,0.00005f, 0.0f, 0.95f,BAT_DUTY_MIN, BAT_DUTY_MAX);
 		
+	LPF_1st_Init(&lpf_1st_BAT_I,5.0f,0.00005f,0);
+
+
 	/*-------------------------------------MPPT参数-------------------------------------*/			
 	/* 初始化MPPT控制参数 */
 	PI_Position_Init(&pi_mppt_v, 0.01f, 1.1f,0.00005f, 0.0f, 0.95f,MPPT_DUTY_MIN, MPPT_DUTY_MAX);	
@@ -90,6 +101,7 @@ void INV_Init(void)
 	SOGI_PLL_Init(&sogi_pll_UG,50,1,0.00005f);
   	RMS_Init(&rms_UO,400,0.000805664f * UO_coefficient,0);
   	RMS_Init(&rms_UG,400,0.000805664f * UG_coefficient,0);
+  	RMS_Init(&rms_IL,400,0.000805664f * IL_coefficient,0);	
   	PQ_Init(&pq,1,50,10,0.00005f);	
 	
 	
@@ -176,14 +188,38 @@ void task_main(void)
 			Bus_V_cnt = 0;
 		}
 	
-		if(state_machine.flag_t.BUS_V_is_stable_flag == 1 && sensor_data.UG > 20.0f && state_machine.flag_t.grid_flag == 1)	//母线电压稳定 and 网侧电压存在 and 并网标志位为1	
+		if(state_machine.flag_t.BUS_V_is_stable_flag == 1 && state_machine.flag_t.grid_flag == 1)	//母线电压稳定 and 网侧电压存在 and 并网标志位为1	
 		{
-			Bus_V_cnt = 0;
-			HRTIM1->sCommonRegs.OENR |= HRTIM_OENR_TA1OEN | HRTIM_OENR_TA2OEN; //重新使能输出--逆变器
-			HRTIM1->sCommonRegs.OENR |= HRTIM_OENR_TE1OEN | HRTIM_OENR_TE2OEN; //重新使能输出--逆变器
+			
+			if(state_machine.run_mode == PV_MODE_ON_GRID && sensor_data.UG > 20.0f)	//并网运行 and 网侧电压存在
+			{
+				Bus_V_cnt = 0;
+				HRTIM1->sCommonRegs.OENR |= HRTIM_OENR_TA1OEN | HRTIM_OENR_TA2OEN; //重新使能输出--逆变器
+				HRTIM1->sCommonRegs.OENR |= HRTIM_OENR_TE1OEN | HRTIM_OENR_TE2OEN; //重新使能输出--逆变器
+				state_machine.current_state=STATE_SYNC;
+
+			}
+			else if(state_machine.run_mode == PV_MODE_OFF_GRID)	//离网运行	
+			{
+				static uint16_t off_grid_cnt = 0;
+
+				if(sensor_data.UG < 10.0f)	off_grid_cnt++;
+				else						off_grid_cnt = 0;
+
+				if(off_grid_cnt > 1000)
+				{
+					off_grid_cnt = 0;
+
+					Bus_V_cnt = 0;
+					HAL_GPIO_WritePin(RELAY_GPIO_Port,RELAY_Pin,GPIO_PIN_SET);//继电器打开  		
+					HRTIM1->sCommonRegs.OENR |= HRTIM_OENR_TA1OEN | HRTIM_OENR_TA2OEN; //重新使能输出--逆变器
+					HRTIM1->sCommonRegs.OENR |= HRTIM_OENR_TE1OEN | HRTIM_OENR_TE2OEN; //重新使能输出--逆变器
+					state_machine.current_state=STATE_RUN;
+				}
 
 
-			state_machine.current_state=STATE_SYNC;
+			}
+
 		}
 
 		break;
@@ -256,7 +292,43 @@ void task_main(void)
 
 
 
+void Inverter_OFF_GRID_Loop_20kHz(void)
+{
+	// 逆变器循环
+    PQ_Update(&pq,sensor_data.UO,sensor_data.IL);   //更新PQ值  
 
+	
+    RMS_Cal(&rms_UO, (int16_t)AD1_Buf[ADC1_UO]);
+	
+	
+	// 并网电压参考值	
+	vsg.qv.Uref_rms = 24;
+
+	
+	// 并网频率参考值	
+	vsg.pf.wn = 2*PI*50;
+    // 锁相环预同步模块
+    vsg.sync_w = VSG_PLL_Sync_Update(&vsg.pll_sync,pq.sogi_U.alpha,pq.sogi_U.beta,sogi_pll_UG.theta);
+
+	float ref_E = VSG_Update(&vsg,rms_UO.RMS_Value,control_param.Pref,control_param.Qref,pq.state.P,pq.state.Q,0);	
+
+	float U_drop = VSG_VRL_Update(&vsg.vrl,&vsg.vrl.sogi,sensor_data.IL);
+
+	float ref_U = ref_E - U_drop;
+
+	float ref_I = QPR_Update(&qpr_v,ref_U - sensor_data.UO);
+	float out = PMR_Update(&pmr_i, ref_I, sensor_data.IL);
+
+	out = out / 50.0f * HRTIM_INVERTER_HALF_ARR + HRTIM_INVERTER_HALF_ARR;
+
+    uint16_t ccr_val = (uint16_t)out;
+    ccr_val = (ccr_val > INVERTER_CCR_MAX) ? INVERTER_CCR_MAX : (ccr_val < INVERTER_CCR_MIN) ? INVERTER_CCR_MIN : ccr_val;
+    uint16_t ccr1 = HRTIM_INVERTER_ARR - ccr_val;
+    HRTIM1->sTimerxRegs[HRTIM_TIMERINDEX_TIMER_A].CMP1xR = ccr1;
+    HRTIM1->sTimerxRegs[HRTIM_TIMERINDEX_TIMER_E].CMP1xR = ccr_val;	
+
+
+}
 
 
 
@@ -568,7 +640,7 @@ float adc_to_temperature(uint16_t adc)
 }
 
 
-
+/*-----------------------------------------BMS管理--------------------------------------------------------------*/
 /**
  * @brief 根据开路电压 (OCV) 计算电池荷电状态 (SOC)
  * @param ocv 开路电压 (单位: V)，范围在 22.3 ~ 23.3 之间
@@ -598,9 +670,10 @@ float ocv_to_soc(float ocv)
     // 2. 计算多项式：p1*x^6 + p2*x^5 + p3*x^4 + p4*x^3 + p5*x^2 + p6*x + p7
 	// 优化写法：减少乘法次数
 	float soc = (((((p1*x_norm + p2)*x_norm + p3)*x_norm + p4)*x_norm + p5)*x_norm + p6)*x_norm + p7;
-    // 3. 限制 SOC 在 10% ~ 90% 之间
+    // 3. 限制 SOC 在 10% ~ 100% 之间
     if (soc < 10.0f) soc = 0.0f;
-    if (soc > 90.0f) soc = 100.0f;
+    else if (soc > 10000.0f) soc = 0.0f;
+		else if(soc > 100.0f) soc = 100.0f;
     
     return soc;
 }
@@ -629,9 +702,6 @@ void BMS_Init(void)
     // 【4】仅在此刻调用一次你的多项式函数
     battery_soc = ocv_to_soc(ocv);
     
-    // 限幅保护
-    if(battery_soc < 0.0f) battery_soc = 0.0f;
-    if(battery_soc > 100.0f) battery_soc = 100.0f;
     
     // 【5】重置累积安时数
     accumulated_Ah = 0.0f;
@@ -643,7 +713,7 @@ void BMS_Init(void)
  * @param dt_sec     时间间隔（单位：秒），例如 0.001f 表示 1ms
  * @return 更新后的 SOC（%），也直接修改了全局变量 battery_soc
  */
-float Update_Soc_1ms(float current_A)
+float Update_Soc_100ms(float current_A)
 {
     // 累积安时数
     accumulated_Ah += current_A * AH_DELTA_PER_AMP;
@@ -658,7 +728,7 @@ float Update_Soc_1ms(float current_A)
     return battery_soc;
 }
 
-
+/*-----------------------------------------自动功率分配--------------------------------------------------------------*/
 float Power_Dispatch(float SOC,float MPPT_P_INPUT)
 {
 	if(SOC < 40.0f)
@@ -669,7 +739,7 @@ float Power_Dispatch(float SOC,float MPPT_P_INPUT)
 	else if(SOC > 80.0f)
 	{
 		// 放电模式
-		return MPPT_P_INPUT + 10;
+		return MPPT_P_INPUT + 30;
 	}
 	else
 	{
@@ -680,7 +750,7 @@ float Power_Dispatch(float SOC,float MPPT_P_INPUT)
 }
 
 
-
+/*-----------------------------------------发电量计算部分--------------------------------------------------------------*/
 /**
  * @brief 初始化电量累计器
  */
@@ -691,14 +761,14 @@ void EnergyMeter_Init(void)
 }
 
 /**
- * @brief 1ms周期累加函数（必须在严格的1ms中断或定时器回调中调用）
+ * @brief 100ms周期累加函数（必须在严格的100ms中断或定时器回调中调用）
  * @param meter     累计器指针
  * @param power_w   当前实测功率 (单位: W)，正数表示发电，负数表示消耗
- * @note  调用频率必须精确为 1ms/次，否则累计值会偏大或偏小
+ * @note  调用频率必须精确为 100ms/次，否则累计值会偏大或偏小
  */
-inline void EnergyMeter_Accumulate_1ms(float power_w) 
+inline void EnergyMeter_Accumulate_100ms(float power_w) 
 {
     // 核心公式：1ms内产生的电能(Wh) = 功率(W) × (1/3600000)小时
-    control_param.total_Wh += (double)power_w * MS_TO_HOURS;
-	control_param.current_Wh += (double)power_w * MS_TO_HOURS;	
+    control_param.total_Wh += power_w * MS_TO_HOURS;
+	control_param.current_Wh += power_w * MS_TO_HOURS;	
 }

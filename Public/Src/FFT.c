@@ -393,6 +393,12 @@ void Harmonic_Analyzer_Init(Harmonic_Analyzer_t *proc,float fo,float fs,uint8_t 
 
   proc->state = HAS_STATE_IDLE;
 
+  for(uint8_t i = 0;i<proc->max_harmonics;i++)
+  {
+    proc->result.harmonics[i] = 0.0f;
+  }
+
+
   proc->result.detected_freq = 0.0f;
   proc->result.amplitude = 0.0f;
   proc->result.THD = 0.0f;
@@ -417,8 +423,16 @@ static float THD_Calc(const float *magnitude,float *harmonics, uint16_t max_bin,
 
     float fundamental_power = magnitude[fundamental_bin];
     float harmonic_power = 0.0f;
-    harmonics[0] = magnitude[0];
-    harmonics[1] = fundamental_power;
+    if(fundamental_power > 0.1f)
+    {
+      harmonics[0] = magnitude[0]/fundamental_power;  
+      harmonics[1] = 1;
+    }
+    else
+    {
+      harmonics[0] = 0.0f;
+      harmonics[1] = 0.0f;
+    }
     // 计算谐波功率（2次到max_harmonics次）
     for (int h = 2; h <= max_harmonics; h++) 
     {
@@ -433,7 +447,14 @@ static float THD_Calc(const float *magnitude,float *harmonics, uint16_t max_bin,
                 if (idx < max_bin && magnitude[idx] > harmonic_value) 
                 {
                     harmonic_value = magnitude[idx];
-                    harmonics[h] = harmonic_value;  //更新谐波幅度
+                    if(harmonic_value > 0.1f)
+                    {
+                      harmonics[h] = harmonic_value/fundamental_power;  //更新谐波幅度
+                    }
+                    else
+                    {
+                      harmonics[h] = 0.0f;
+                    }
                 }
             }
             harmonic_power += harmonic_value * harmonic_value;

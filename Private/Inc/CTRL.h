@@ -157,7 +157,15 @@ typedef struct
 	uint8_t BUS_V_is_stable_flag;		//母线电压是否稳定标志位	
 	uint8_t fault_flag;					//故障标志位
 	uint8_t temp_flag;					//温度标志位
+	uint8_t data_ui_flag;				//数据界面标志位
+
+
+
 	uint8_t start_fan_flag;				//启动风扇标志位	
+	uint8_t auto_dispatch_en;   		// 0: 手动模式, 1: 自动调度使能
+	uint8_t out_or_in_power_flag;		// 0: 输出, 1: 输入	
+	uint8_t FFT_en;						// 0: 禁用, 1: 使能
+
 }Flag_t;
 
 
@@ -178,17 +186,20 @@ typedef struct
 {
 	/*可设置参数*/
 	float Pref,Qref;				//参考目标值
-	float MPPT_P;					//MPPT功率值
 
 
 
 
 	/*不可设置参数--由算法自动调整*/
+	float MPPT_P;					//MPPT功率值
 	float BAT_V_set,BAT_I_set;		//电池电压电流目标值
 	float MPPT_V_set;				//MPPT电压目标值
 	float BUS_V_set;				//母线电压目标值
 
+	float RMS_IL;					//逆变器输出电流RMS值	
+	float filter_BAT_I;				//滤波后的电池电流	
 
+	float TEMP;						//温度	
 	float SOC;						//电池SOC	
 	float total_Wh;					//总计发电量（Wh）
 	float current_Wh;				//本次运行发电量（Wh）
@@ -206,6 +217,7 @@ extern VSG_t vsg;
 extern SOGI_PLL_t sogi_pll_UG;			
 extern RMS_t rms_UO;
 extern RMS_t rms_UG;		
+extern RMS_t rms_IL;			
 extern PQ_t pq;			
 
 
@@ -218,6 +230,9 @@ extern Harmonic_Analyzer_t harmonic_analyzer;
 
 extern float bat_output_v;
 extern float bat_output_i;
+extern LPF_1st lpf_1st_BAT_I;
+
+
 extern float mppt_output_v;		
 
 void CTRL_Init(void);	//初始化控制算法
@@ -225,6 +240,7 @@ void INV_Init(void);
 
 void task_main(void);	//主任务循环状态机	
 
+void Inverter_OFF_GRID_Loop_20kHz(void);			//离网运行循环	
 void Inverter_Sync_Loop_20kHz(void);				//逆变器同步循环	
 void Inverter_Run_Loop_20kHz(void);					//逆变器运行循环
 
@@ -256,11 +272,11 @@ float adc_to_temperature(uint16_t adc);
 
 float ocv_to_soc(float ocv);		//根据电池电压计算SOC
 void BMS_Init(void);				//初始化BMS参数
-float Update_Soc_1ms(float current_A);	//更新电池SOC
+float Update_Soc_100ms(float current_A);	//更新电池SOC
 
 float Power_Dispatch(float SOC,float MPPT_P_INPUT);
 
 void EnergyMeter_Init(void);
-inline void EnergyMeter_Accumulate_1ms(float power_w);
+void EnergyMeter_Accumulate_100ms(float power_w);	//100ms内累计电能
 
 #endif

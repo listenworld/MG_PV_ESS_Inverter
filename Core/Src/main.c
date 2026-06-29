@@ -176,12 +176,17 @@ int main(void)
 	HAL_HRTIM_WaveformOutputStop(&hhrtim1, HRTIM_OUTPUT_TE1|HRTIM_OUTPUT_TE2); //关闭TIMER_E的波形输出	
 
   /*-----------------------------初始化控制算法-----------------------------*/
+  BMS_Init(); 
+  EnergyMeter_Init();
 	CTRL_Init();	
   Harmonic_Analyzer_Init(&harmonic_analyzer, 50, 20000, 25, FFT_WINDOW_HANNING); 
 	state_machine.flag_t.start_flag = 0;
 	state_machine.flag_t.grid_flag = 0;
   state_machine.flag_t.PV_start_flag = 0; 
 	state_machine.flag_t.start_fan_flag = 0;  
+
+  state_machine.run_mode = PV_MODE_ON_GRID;	//默认并网运行	
+
 	/*-----------------------------启动lvgl初始化-----------------------------*/
 	lvgl_turn_on();
 	
@@ -196,11 +201,13 @@ int main(void)
   while (1)
   {
 		lv_timer_handler();
-		
-    if(sensor_data.DC_TEMP > TEMP_THRESHOLD || sensor_data.AC_TEMP > TEMP_THRESHOLD)
+
+		control_param.TEMP = (sensor_data.DC_TEMP > sensor_data.AC_TEMP) ? sensor_data.DC_TEMP : sensor_data.AC_TEMP; 
+    if(control_param.TEMP > TEMP_THRESHOLD)
     {
       state_machine.flag_t.temp_flag = 1; 
     } 
+
 
     if(state_machine.flag_t.temp_flag == 1||state_machine.flag_t.start_fan_flag == 1)//温度标志位或启动风扇标志位为1时，风扇关闭  
     {
@@ -211,12 +218,13 @@ int main(void)
 	    HAL_GPIO_WritePin(FAN_GPIO_Port,FAN_Pin,GPIO_PIN_RESET);//风扇关闭   
     }
 
-
-    Harmonic_Analyzer_execute(&harmonic_analyzer);  
-
+    if(state_machine.flag_t.FFT_en == 1)  //如果FFT分析使能为1
+    {
+      Harmonic_Analyzer_execute(&harmonic_analyzer);  
+    } 
     Vofa_JustFloat_Send(
       sensor_data.BUS_V,
-//      sensor_data.UO,
+      sensor_data.UO,
 //      sensor_data.UG,
       sensor_data.IL,
 //      sensor_data.DC_TEMP,
@@ -228,13 +236,20 @@ int main(void)
 			// (float)state_machine.current_state,
 //			control_param.BUS_V_set,
 //			bat_output_i,
-			harmonic_analyzer.result.THD,
+			// harmonic_analyzer.result.THD,
+      // control_param.SOC,
       sensor_data.BAT_V,
       sensor_data.BAT_I,
 		
       sensor_data.PV_V,
       sensor_data.PV_I,
-      sensor_data.PV_I * sensor_data.PV_V
+      control_param.MPPT_P
+		// harmonic_analyzer.result.harmonics[1],
+		// harmonic_analyzer.result.harmonics[2],
+		// harmonic_analyzer.result.harmonics[3],
+		// harmonic_analyzer.result.harmonics[4],
+		// harmonic_analyzer.result.harmonics[5]
+		
 
     );
     /* USER CODE END WHILE */
@@ -304,13 +319,23 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 		
 		get_ADC_data(_index);
 		
-		
+			
 		if(++cnt_100ms >= 100)			//10Hz
-    	{
+    {
+				control_param.SOC = Update_Soc_100ms(sensor_data.BAT_I); //更新电池SOC 
+        EnergyMeter_Accumulate_100ms(pq.state.P); //更新发电量 
+
+        control_param.MPPT_P = sensor_data.PV_I * sensor_data.PV_V; //更新MPPT功率  
+        if(state_machine.flag_t.auto_dispatch_en == 1)//自动功率调度使能
+        {
+          control_param.Pref = Power_Dispatch(control_param.SOC, control_param.MPPT_P);
+        }
+
+
         sensor_data.DC_TEMP = adc_to_temperature(AD2_Buf[ADC2_DC_TEMP]);
         sensor_data.AC_TEMP = adc_to_temperature(AD2_Buf[ADC2_AC_TEMP]);
     		cnt_100ms = 0;	
-    	}
+    }
 
 
     	if(++cnt_500ms >= 500)			//2Hz
@@ -319,7 +344,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
         if(++cnt_60s >= 120)    //风扇控制
         {
           cnt_60s = 0;
-          if(sensor_data.DC_TEMP <= TEMP_THRESHOLD && sensor_data.AC_TEMP <= TEMP_THRESHOLD)  
+          if(control_param.TEMP <= TEMP_THRESHOLD)  
           {
             state_machine.flag_t.temp_flag = 0;
           }
@@ -342,8 +367,16 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)//ADC规则组 50us
 	if (hadc == &hadc1)
 	{
 		ADC1_to_value(); 
-
-    FFT_Sample(&harmonic_analyzer, sensor_data.IL);   //采集时域数据样本  
+    if(state_machine.flag_t.data_ui_flag == 1)  //如果数据界面标志位为1
+    {
+      RMS_Cal(&rms_IL, (int16_t)AD1_Buf[ADC1_IL]);
+      control_param.RMS_IL = rms_IL.RMS_Value;
+      control_param.filter_BAT_I = LPF_1st_update(&lpf_1st_BAT_I, sensor_data.BAT_I);
+    }
+    if(state_machine.flag_t.FFT_en == 1)  //如果FFT分析使能为1
+    {
+      FFT_Sample(&harmonic_analyzer, sensor_data.IL);   //采集时域数据样本  
+    }   
 
 		if(state_machine.current_state == STATE_SYNC)
 		{
@@ -352,7 +385,15 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)//ADC规则组 50us
 		}	
 		else if(state_machine.current_state == STATE_RUN)  
 		{
-			task_time = DWT_time_test(Inverter_Run_Loop_20kHz);
+      if(state_machine.run_mode == PV_MODE_ON_GRID)
+      {
+			  task_time = DWT_time_test(Inverter_Run_Loop_20kHz);
+      }
+      else
+      {
+        task_time = DWT_time_test(Inverter_OFF_GRID_Loop_20kHz);
+      }
+
 			// Inverter_Run_Loop_20kHz();
 		}	   
 
@@ -371,17 +412,6 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)//ADC规则组 50us
 	}
 	else if (hadc == &hadc3)
 	{
-    //测试---------------------------------------------------------
-   static uint16_t _cnt = 0;
-
-		if(_cnt >= 400)
-		{
-     _cnt = 0;
-		}	
-
-		sin_data = (int32_t)( sinf(2 * PI * _cnt / 400) * 3000 );
-		_cnt++;
-    //测试end---------------------------------------------------------
 
 		ADC3_to_value();  
 		if(state_machine.flag_t.BUS_V_is_stable_flag == 1 && state_machine.flag_t.PV_start_flag == 1)//母线电压稳定且光伏电压大于10V且光伏启动标志位为1 
