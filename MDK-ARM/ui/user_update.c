@@ -374,7 +374,7 @@ static void btn_Sys_event_cb2(lv_event_t * e)
         lv_obj_add_flag(chinese_INV, LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_flag(label_PV_state, LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_flag(label_INV_state, LV_OBJ_FLAG_HIDDEN);
-        
+
         lv_label_set_text(label_PV_state, "OFF");
         lv_obj_set_style_text_color(label_PV_state, lv_color_hex(0xFF6666), LV_PART_MAIN);  // 红色表示关闭
         lv_label_set_text(label_INV_state, "OFF");
@@ -616,7 +616,7 @@ static void switch_mode_change(void)
 
     if(_index == 1)
     {
-        lv_dropdown_set_options(dropdown_v_A,"24.8V\n""12.5V\n""6.25V\n""3V");//切换回电压选项
+        lv_dropdown_set_options(dropdown_v_A,"25V\n""12.5V\n""6.25V\n""3V");//切换回电压选项
         lv_chart_set_axis_range(chart,LV_CHART_AXIS_PRIMARY_Y, -4096, 4096); //重置y轴电压模式
 
     }
@@ -792,43 +792,43 @@ void user_chart2_create(void)
     lv_obj_set_style_text_font(chinese,&noto_sans_sc_16,0);
     lv_label_set_text(chinese," 母线电压: ");
     lv_obj_set_style_text_color(chinese, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(chinese,10,15);
+    lv_obj_set_pos(chinese,10,30);
 
     chinese = lv_label_create(scr_data);
     lv_obj_set_style_text_font(chinese,&noto_sans_sc_16,0);
     lv_label_set_text(chinese," 输出电压: ");
     lv_obj_set_style_text_color(chinese, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(chinese,10,35);
+    lv_obj_set_pos(chinese,10,50);
 
     chinese = lv_label_create(scr_data);
     lv_obj_set_style_text_font(chinese,&noto_sans_sc_16,0);
     lv_label_set_text(chinese," 电池电压: ");
     lv_obj_set_style_text_color(chinese, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(chinese,10,55);
+    lv_obj_set_pos(chinese,10,70);
 
     chinese = lv_label_create(scr_data);
     lv_obj_set_style_text_font(chinese,&noto_sans_sc_16,0);
     lv_label_set_text(chinese," 光伏电压: ");
     lv_obj_set_style_text_color(chinese, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(chinese,10,75);
+    lv_obj_set_pos(chinese,10,90);
 
     chinese = lv_label_create(scr_data);
     lv_obj_set_style_text_font(chinese,&noto_sans_sc_16,0);
     lv_label_set_text(chinese," 电感电流: ");
     lv_obj_set_style_text_color(chinese, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(chinese,10,95);
+    lv_obj_set_pos(chinese,10,110);
 
     chinese = lv_label_create(scr_data);
     lv_obj_set_style_text_font(chinese,&noto_sans_sc_16,0);
     lv_label_set_text(chinese," 电池电流: ");
     lv_obj_set_style_text_color(chinese, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(chinese,10,115);
+    lv_obj_set_pos(chinese,10,130);
 
     chinese = lv_label_create(scr_data);
     lv_obj_set_style_text_font(chinese,&noto_sans_sc_16,0);
     lv_label_set_text(chinese," 光伏电流: ");
     lv_obj_set_style_text_color(chinese, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(chinese,10,135);
+    lv_obj_set_pos(chinese,10,150);
 
     chinese = lv_label_create(scr_master);
     lv_obj_set_style_text_font(chinese,&noto_sans_sc_24,0);
@@ -840,13 +840,13 @@ void user_chart2_create(void)
     lv_obj_set_style_text_font(chinese,&noto_sans_sc_16,0);
     lv_label_set_text(chinese," 并网功率: ");
     lv_obj_set_style_text_color(chinese, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(chinese,10,155);
+    lv_obj_set_pos(chinese,10,170);
 
     chinese = lv_label_create(scr_data);
     lv_obj_set_style_text_font(chinese,&noto_sans_sc_16,0);
     lv_label_set_text(chinese," 光伏功率: ");
     lv_obj_set_style_text_color(chinese, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(chinese,10,175);
+    lv_obj_set_pos(chinese,10,190);
 
     chinese = lv_label_create(scr_master);
     lv_obj_set_style_text_font(chinese,&noto_sans_sc_16,0);
@@ -870,37 +870,37 @@ void user_chart2_create(void)
     lv_obj_set_style_text_font(chinese,&noto_sans_sc_16,0);
     lv_label_set_text(chinese," 系统: ");
     lv_obj_set_style_text_color(chinese, lv_color_hex(0xFFFACD), LV_PART_MAIN);
-    lv_obj_set_pos(chinese,140,25);
+    lv_obj_set_pos(chinese,140,55);
 
     label_Sys_state = lv_label_create(scr_master);
     lv_obj_set_style_text_font(label_Sys_state,&lv_font_montserrat_16,0);
     lv_label_set_text(label_Sys_state,"OFF");
     lv_obj_set_style_text_color(label_Sys_state, lv_color_hex(0xFF6666), LV_PART_MAIN);
-    lv_obj_set_pos(label_Sys_state,185,25);
+    lv_obj_set_pos(label_Sys_state,185,55);
 
     chinese_PV = lv_label_create(scr_master);
     lv_obj_set_style_text_font(chinese_PV,&noto_sans_sc_16,0);
     lv_label_set_text(chinese_PV," 光伏: ");
     lv_obj_set_style_text_color(chinese_PV, lv_color_hex(0xFFFACD), LV_PART_MAIN);
-    lv_obj_set_pos(chinese_PV,140,125);
+    lv_obj_set_pos(chinese_PV,140,105);
 
     label_PV_state = lv_label_create(scr_master);
     lv_obj_set_style_text_font(label_PV_state,&lv_font_montserrat_16,0);
     lv_label_set_text(label_PV_state,"OFF");
     lv_obj_set_style_text_color(label_PV_state, lv_color_hex(0xFF6666), LV_PART_MAIN);
-    lv_obj_set_pos(label_PV_state,185,125);
+    lv_obj_set_pos(label_PV_state,185,105);
 
     chinese_INV  = lv_label_create(scr_master);
     lv_obj_set_style_text_font(chinese_INV,&noto_sans_sc_16,0);
     lv_label_set_text(chinese_INV," 逆变: ");
     lv_obj_set_style_text_color(chinese_INV, lv_color_hex(0xFFFACD), LV_PART_MAIN);
-    lv_obj_set_pos(chinese_INV,140,175);
+    lv_obj_set_pos(chinese_INV,140,155);
 
     label_INV_state = lv_label_create(scr_master);
     lv_obj_set_style_text_font(label_INV_state,&lv_font_montserrat_16,0);
     lv_label_set_text(label_INV_state,"OFF");
     lv_obj_set_style_text_color(label_INV_state, lv_color_hex(0xFF6666), LV_PART_MAIN);
-    lv_obj_set_pos(label_INV_state,185,175);
+    lv_obj_set_pos(label_INV_state,185,155);
 
     chinese_channal = lv_label_create(scr_display);
     lv_obj_set_style_text_font(chinese_channal,&noto_sans_sc_14,0);
@@ -918,8 +918,8 @@ void user_chart2_create(void)
     lv_label_set_text(uint,"V");
     lv_obj_set_style_text_color(label_BUS_V_val, lv_color_hex(0xfbfefc), LV_PART_MAIN);
     lv_obj_set_style_text_color(uint, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(label_BUS_V_val,150,15);
-    lv_obj_set_pos(uint,215,15);
+    lv_obj_set_pos(label_BUS_V_val,150,30);
+    lv_obj_set_pos(uint,215,30);
 
     label_UO_val = lv_label_create(scr_data);
     uint = lv_label_create(scr_data);
@@ -929,8 +929,8 @@ void user_chart2_create(void)
     lv_label_set_text(uint,"V");
     lv_obj_set_style_text_color(label_UO_val, lv_color_hex(0xfbfefc), LV_PART_MAIN);
     lv_obj_set_style_text_color(uint, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(label_UO_val,150,35);
-    lv_obj_set_pos(uint,215,35);
+    lv_obj_set_pos(label_UO_val,150,50);
+    lv_obj_set_pos(uint,215,50);
 
     label_BAT_V_val = lv_label_create(scr_data);
     uint = lv_label_create(scr_data);
@@ -940,8 +940,8 @@ void user_chart2_create(void)
     lv_label_set_text(uint,"V");
     lv_obj_set_style_text_color(label_BAT_V_val, lv_color_hex(0xfbfefc), LV_PART_MAIN);
     lv_obj_set_style_text_color(uint, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(label_BAT_V_val,150,55);
-    lv_obj_set_pos(uint,215,55);
+    lv_obj_set_pos(label_BAT_V_val,150,70);
+    lv_obj_set_pos(uint,215,70);
 
     label_PV_V_val = lv_label_create(scr_data);
     uint = lv_label_create(scr_data);
@@ -951,8 +951,8 @@ void user_chart2_create(void)
     lv_label_set_text(uint,"V");
     lv_obj_set_style_text_color(label_PV_V_val, lv_color_hex(0xfbfefc), LV_PART_MAIN);
     lv_obj_set_style_text_color(uint, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(label_PV_V_val,150,75);
-    lv_obj_set_pos(uint,215,75);
+    lv_obj_set_pos(label_PV_V_val,150,90);
+    lv_obj_set_pos(uint,215,90);
 
     label_RMS_IL_val = lv_label_create(scr_data);
     uint = lv_label_create(scr_data);
@@ -962,8 +962,8 @@ void user_chart2_create(void)
     lv_label_set_text(uint,"A");
     lv_obj_set_style_text_color(label_RMS_IL_val, lv_color_hex(0xfbfefc), LV_PART_MAIN);
     lv_obj_set_style_text_color(uint, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(label_RMS_IL_val,150,95);
-    lv_obj_set_pos(uint,215,95);
+    lv_obj_set_pos(label_RMS_IL_val,150,110);
+    lv_obj_set_pos(uint,215,110);
 
     label_BAT_I_val = lv_label_create(scr_data);
     uint = lv_label_create(scr_data);
@@ -973,8 +973,8 @@ void user_chart2_create(void)
     lv_label_set_text(uint,"A");
     lv_obj_set_style_text_color(label_BAT_I_val, lv_color_hex(0xfbfefc), LV_PART_MAIN);
     lv_obj_set_style_text_color(uint, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(label_BAT_I_val,150,115);
-    lv_obj_set_pos(uint,215,115);
+    lv_obj_set_pos(label_BAT_I_val,150,130);
+    lv_obj_set_pos(uint,215,130);
 
     label_PV_I_val = lv_label_create(scr_data);
     uint = lv_label_create(scr_data);
@@ -984,8 +984,8 @@ void user_chart2_create(void)
     lv_label_set_text(uint,"A");
     lv_obj_set_style_text_color(label_PV_I_val, lv_color_hex(0xfbfefc), LV_PART_MAIN);
     lv_obj_set_style_text_color(uint, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(label_PV_I_val,150,135);
-    lv_obj_set_pos(uint,215,135);
+    lv_obj_set_pos(label_PV_I_val,150,150);
+    lv_obj_set_pos(uint,215,150);
 
     label_grid_p_val = lv_label_create(scr_data);
     uint = lv_label_create(scr_data);
@@ -995,8 +995,8 @@ void user_chart2_create(void)
     lv_label_set_text(uint,"W");
     lv_obj_set_style_text_color(label_grid_p_val, lv_color_hex(0xfbfefc), LV_PART_MAIN);
     lv_obj_set_style_text_color(uint, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(label_grid_p_val,150,155);
-    lv_obj_set_pos(uint,215,155);
+    lv_obj_set_pos(label_grid_p_val,150,170);
+    lv_obj_set_pos(uint,215,170);
 
     label_PV_p_val = lv_label_create(scr_data);
     uint = lv_label_create(scr_data);
@@ -1006,8 +1006,8 @@ void user_chart2_create(void)
     lv_label_set_text(uint,"W");
     lv_obj_set_style_text_color(label_PV_p_val, lv_color_hex(0xfbfefc), LV_PART_MAIN);
     lv_obj_set_style_text_color(uint, lv_color_hex(0xfbfefc), LV_PART_MAIN);
-    lv_obj_set_pos(label_PV_p_val,150,175);
-    lv_obj_set_pos(uint,215,175);
+    lv_obj_set_pos(label_PV_p_val,150,190);
+    lv_obj_set_pos(uint,215,190);
 
     label_temp_val = lv_label_create(scr_master);
     uint = lv_label_create(scr_master);
@@ -1040,7 +1040,7 @@ void user_chart2_create(void)
     lv_obj_set_style_text_color(label_current_Wh_val, lv_color_hex(0xfbfefc), LV_PART_MAIN);
     lv_obj_set_style_text_color(uint, lv_color_hex(0xfbfefc), LV_PART_MAIN);
     lv_obj_set_pos(label_current_Wh_val,75,205);
-    lv_obj_set_pos(uint,140,205);
+    lv_obj_set_pos(uint,145,205);
 
 
     //并网设置界面
@@ -1081,7 +1081,7 @@ void user_chart2_create(void)
     //2.3创建 stop 按钮 进行截止
     lv_obj_t *btn_stop = lv_btn_create(scr_display);
     lv_obj_set_size(btn_stop,50,38);
-    lv_obj_align(btn_stop,LV_ALIGN_TOP_RIGHT,-3,43);
+    lv_obj_align(btn_stop,LV_ALIGN_TOP_RIGHT,-3,40);
     lv_obj_set_style_bg_color(btn_stop,lv_color_hex(0x001927),LV_PART_MAIN);
     lv_obj_set_style_bg_grad_color(btn_stop,lv_color_hex(0x01293f),LV_PART_MAIN);
     lv_obj_set_style_bg_grad_dir(btn_stop,LV_GRAD_DIR_VER,LV_PART_MAIN); // 垂直
@@ -1096,7 +1096,7 @@ void user_chart2_create(void)
     //2.3.1 创建 back 按钮 返回主菜单
     lv_obj_t *btn_back = lv_btn_create(scr_display);
     lv_obj_set_size(btn_back,50,38);
-    lv_obj_align(btn_back,LV_ALIGN_TOP_RIGHT,-3,3);
+    lv_obj_align(btn_back,LV_ALIGN_TOP_RIGHT,-3,200);
     lv_obj_set_style_bg_color(btn_back,lv_color_hex(0x001927),LV_PART_MAIN);
     lv_obj_set_style_bg_grad_color(btn_back,lv_color_hex(0x01293f),LV_PART_MAIN);
     lv_obj_set_style_bg_grad_dir(btn_back,LV_GRAD_DIR_VER,LV_PART_MAIN); // 垂直
@@ -1110,7 +1110,7 @@ void user_chart2_create(void)
 
 	lv_obj_t *btn_back2 = lv_btn_create(scr_data);
     lv_obj_set_size(btn_back2,50,40);
-    lv_obj_align(btn_back2,LV_ALIGN_TOP_RIGHT,-3,3);
+    lv_obj_align(btn_back2,LV_ALIGN_TOP_RIGHT,-3,200);
     lv_obj_set_style_bg_color(btn_back2,lv_color_hex(0x001927),LV_PART_MAIN);
     lv_obj_set_style_bg_grad_color(btn_back2,lv_color_hex(0x01293f),LV_PART_MAIN);
     lv_obj_set_style_bg_grad_dir(btn_back2,LV_GRAD_DIR_VER,LV_PART_MAIN); // 垂直
@@ -1124,7 +1124,7 @@ void user_chart2_create(void)
 
     lv_obj_t *btn_back3 = lv_btn_create(scr_FFT);
     lv_obj_set_size(btn_back3,50,38);
-    lv_obj_align(btn_back3,LV_ALIGN_TOP_RIGHT,-3,2);
+    lv_obj_align(btn_back3,LV_ALIGN_TOP_RIGHT,-3,200);
     lv_obj_set_style_bg_color(btn_back3,lv_color_hex(0x001927),LV_PART_MAIN);
     lv_obj_set_style_bg_grad_color(btn_back3,lv_color_hex(0x01293f),LV_PART_MAIN);
     lv_obj_set_style_bg_grad_dir(btn_back3,LV_GRAD_DIR_VER,LV_PART_MAIN); // 垂直
@@ -1139,7 +1139,7 @@ void user_chart2_create(void)
     //settings界面的返回按钮
     lv_obj_t *btn_back4 = lv_btn_create(scr_settings);
     lv_obj_set_size(btn_back4,50,38);
-    lv_obj_align(btn_back4,LV_ALIGN_TOP_RIGHT,-3,2);
+    lv_obj_align(btn_back4,LV_ALIGN_TOP_RIGHT,-3,10);
     lv_obj_set_style_bg_color(btn_back4,lv_color_hex(0x001927),LV_PART_MAIN);
     lv_obj_set_style_bg_grad_color(btn_back4,lv_color_hex(0x01293f),LV_PART_MAIN);
     lv_obj_set_style_bg_grad_dir(btn_back4,LV_GRAD_DIR_VER,LV_PART_MAIN); // 垂直
@@ -1154,7 +1154,7 @@ void user_chart2_create(void)
     //2.3.2 创建 data 按钮 进入数据界面
     lv_obj_t *btn_data = lv_btn_create(scr_display);
     lv_obj_set_size(btn_data,50,38);
-    lv_obj_align(btn_data,LV_ALIGN_TOP_RIGHT,-3,83);
+    lv_obj_align(btn_data,LV_ALIGN_TOP_RIGHT,-3,120);
     lv_obj_set_style_bg_color(btn_data,lv_color_hex(0x001927),LV_PART_MAIN);
     lv_obj_set_style_bg_grad_color(btn_data,lv_color_hex(0x01293f),LV_PART_MAIN);
     lv_obj_set_style_bg_grad_dir(btn_data,LV_GRAD_DIR_VER,LV_PART_MAIN); // 垂直
@@ -1205,7 +1205,7 @@ void user_chart2_create(void)
     lv_obj_set_style_shadow_width(btn_Sys,0,LV_PART_MAIN);
     lv_obj_set_style_border_color(btn_Sys, lv_color_hex(0x001725), LV_PART_MAIN);
     lv_obj_set_style_border_width(btn_Sys,1,LV_PART_MAIN);
-    lv_obj_align(btn_Sys,LV_ALIGN_TOP_LEFT,260,17);
+    lv_obj_align(btn_Sys,LV_ALIGN_TOP_LEFT,260,47);
     lv_obj_t * label_Sys = lv_label_create(btn_Sys);
     lv_obj_set_style_text_font(label_Sys,&lv_font_montserrat_12,0);
     lv_label_set_text(label_Sys,"Sys ");
@@ -1219,7 +1219,7 @@ void user_chart2_create(void)
     lv_obj_set_style_shadow_width(btn_PV,0,LV_PART_MAIN);
     lv_obj_set_style_border_color(btn_PV, lv_color_hex(0x001725), LV_PART_MAIN);
     lv_obj_set_style_border_width(btn_PV,1,LV_PART_MAIN);
-    lv_obj_align(btn_PV,LV_ALIGN_TOP_LEFT,260,117);
+    lv_obj_align(btn_PV,LV_ALIGN_TOP_LEFT,260,97);
     lv_obj_t * label_PV = lv_label_create(btn_PV);
     lv_obj_set_style_text_font(label_PV,&lv_font_montserrat_12,0);
     lv_label_set_text(label_PV,"PV ");
@@ -1233,7 +1233,7 @@ void user_chart2_create(void)
     lv_obj_set_style_shadow_width(btn_INV,0,LV_PART_MAIN);
     lv_obj_set_style_border_color(btn_INV, lv_color_hex(0x001725), LV_PART_MAIN);
     lv_obj_set_style_border_width(btn_INV,1,LV_PART_MAIN);
-    lv_obj_align(btn_INV,LV_ALIGN_TOP_LEFT,260,167);
+    lv_obj_align(btn_INV,LV_ALIGN_TOP_LEFT,260,147);
     lv_obj_t * label_INV = lv_label_create(btn_INV);
     lv_obj_set_style_text_font(label_INV,&lv_font_montserrat_12,0);
     lv_label_set_text(label_INV,"Inv ");
@@ -1243,7 +1243,7 @@ void user_chart2_create(void)
     //2.3.4 创建 FFT按钮 从示波器界面进入FFT 分析仪
     lv_obj_t *btn_FFT = lv_btn_create(scr_display);
     lv_obj_set_size(btn_FFT,50,38);
-    lv_obj_align(btn_FFT,LV_ALIGN_TOP_RIGHT,-3,123);
+    lv_obj_align(btn_FFT,LV_ALIGN_TOP_RIGHT,-3,160);
     lv_obj_set_style_bg_color(btn_FFT,lv_color_hex(0x001927),LV_PART_MAIN);
     lv_obj_set_style_bg_grad_color(btn_FFT,lv_color_hex(0x01293f),LV_PART_MAIN);
     lv_obj_set_style_bg_grad_dir(btn_FFT,LV_GRAD_DIR_VER,LV_PART_MAIN); // 垂直
@@ -1291,7 +1291,7 @@ void user_chart2_create(void)
     //2.3.7 创建模式切换按钮
     lv_obj_t *btn_mode = lv_btn_create(scr_display);
     lv_obj_set_size(btn_mode,50,38);
-    lv_obj_align(btn_mode,LV_ALIGN_TOP_RIGHT,-3,163);
+    lv_obj_align(btn_mode,LV_ALIGN_TOP_RIGHT,-3,80);
     lv_obj_set_style_bg_color(btn_mode,lv_color_hex(0x001927),LV_PART_MAIN);
     lv_obj_set_style_bg_grad_color(btn_mode,lv_color_hex(0x01293f),LV_PART_MAIN);
     lv_obj_set_style_bg_grad_dir(btn_mode,LV_GRAD_DIR_VER,LV_PART_MAIN); // 垂直
