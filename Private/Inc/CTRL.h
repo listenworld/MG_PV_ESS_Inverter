@@ -18,14 +18,14 @@
 /*-------------------------------------宏定义参数设置-------------------------------------*/
 /*-------------------------------------采集量增益-------------------------------------*/
 #define		BUS_V_coefficient			20.000f										//母线电压系数
-#define		UG_coefficient				30.000f										//UG系数
-#define		IL_coefficient				8.000f										//IL系数
-#define		UO_coefficient				30.221f										//UO系数
+#define		UG_coefficient				29.882f										//UG系数
+#define		IL_coefficient				8.615f										//IL系数
+#define		UO_coefficient				30.102f										//UO系数
 
-#define		BAT_V_coefficient			8.200f										//电池电压系数
-#define		BAT_I_coefficient			8.000f										//电池电流系数
-#define		PV_V_coefficient			8.200f										//光伏电压系数
-#define		PV_I_coefficient			8.000f										//光伏电流系数
+#define		BAT_V_coefficient			8.210f										//电池电压系数
+#define		BAT_I_coefficient			8.075f										//电池电流系数
+#define		PV_V_coefficient			8.240f										//光伏电压系数
+#define		PV_I_coefficient			7.650f										//光伏电流系数
 
 
 /*-------------------------------------逆变器参数-------------------------------------*/	
@@ -160,8 +160,6 @@ typedef struct
 	uint8_t data_ui_flag;				//数据界面标志位
 
 
-
-	uint8_t start_fan_flag;				//启动风扇标志位	
 	uint8_t auto_dispatch_en;   		// 0: 手动模式, 1: 自动调度使能
 	uint8_t out_or_in_power_flag;		// 0: 输出, 1: 输入	
 	uint8_t FFT_en;						// 0: 禁用, 1: 使能

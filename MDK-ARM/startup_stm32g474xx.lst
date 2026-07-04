@@ -820,10 +820,11 @@ ARM Macro Assembler    Page 13
               00000000 
 Command Line: --debug --xref --diag_suppress=9931 --cpu=Cortex-M4.fp.sp --apcs=
 interwork --depend=mg_pv_ess_inverter\startup_stm32g474xx.d -omg_pv_ess_inverte
-r\startup_stm32g474xx.o -I.\RTE\_MG_PV_ESS_Inverter -IE:\Keil5\ARM\PACK\ARM\CMS
-IS\5.9.0\CMSIS\Core\Include --predefine="__UVISION_VERSION SETA 537" --predefin
-e="_RTE_ SETA 1" --predefine="STM32G474xx SETA 1" --predefine="_RTE_ SETA 1" --
-list=startup_stm32g474xx.lst startup_stm32g474xx.s
+r\startup_stm32g474xx.o -I.\RTE\_MG_PV_ESS_Inverter -I"D:\Keil5 MDK\MDK_Packs\A
+RM\CMSIS\5.8.0\CMSIS\Core\Include" -I"D:\Keil5 MDK\MDK_Packs\Keil\STM32G4xx_DFP
+\1.5.0\Drivers\CMSIS\Device\ST\STM32G4xx\Include" --predefine="__UVISION_VERSIO
+N SETA 536" --predefine="_RTE_ SETA 1" --predefine="STM32G474xx SETA 1" --prede
+fine="_RTE_ SETA 1" --list=startup_stm32g474xx.lst startup_stm32g474xx.s
 
 
 

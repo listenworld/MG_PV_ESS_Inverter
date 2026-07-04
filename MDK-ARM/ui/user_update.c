@@ -384,7 +384,6 @@ static void btn_Sys_event_cb2(lv_event_t * e)
 				state_machine.flag_t.start_flag = 0;
 				state_machine.flag_t.grid_flag = 0;
 				state_machine.flag_t.PV_start_flag = 0; 
-				state_machine.flag_t.start_fan_flag = 0;  
 				state_machine.current_state = STATE_INIT;
 
     }

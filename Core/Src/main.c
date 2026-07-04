@@ -183,7 +183,6 @@ int main(void)
 	state_machine.flag_t.start_flag = 0;
 	state_machine.flag_t.grid_flag = 0;
   state_machine.flag_t.PV_start_flag = 0; 
-	state_machine.flag_t.start_fan_flag = 0;  
 
   state_machine.run_mode = PV_MODE_ON_GRID;	//默认并网运行	
 
@@ -209,7 +208,7 @@ int main(void)
     } 
 
 
-    if(state_machine.flag_t.temp_flag == 1||state_machine.flag_t.start_fan_flag == 1)//温度标志位或启动风扇标志位为1时，风扇关闭  
+    if(state_machine.flag_t.temp_flag == 1)//温度标志位或启动风扇标志位为1时，风扇关闭  
     {
 	    HAL_GPIO_WritePin(FAN_GPIO_Port,FAN_Pin,GPIO_PIN_SET);//风扇开启 
     }
@@ -222,36 +221,45 @@ int main(void)
     {
       Harmonic_Analyzer_execute(&harmonic_analyzer);  
     } 
-    Vofa_JustFloat_Send(
-      sensor_data.BUS_V,
-      sensor_data.UO,
+//    Vofa_JustFloat_Send(
+//      sensor_data.BUS_V,
+//      sensor_data.IL,
+//      sensor_data.UO,
 //      sensor_data.UG,
-      sensor_data.IL,
-//      sensor_data.DC_TEMP,
-//      sensor_data.AC_TEMP,
-		// control_param.MPPT_V_set,
-//      mppt_output_v,
-//			control_param.MPPT_V_set,
-//			bat_output_v,
-			// (float)state_machine.current_state,
-//			control_param.BUS_V_set,
-//			bat_output_i,
-			// harmonic_analyzer.result.THD,
-      // control_param.SOC,
-      sensor_data.BAT_V,
-      sensor_data.BAT_I,
-		
-      sensor_data.PV_V,
-      sensor_data.PV_I,
-      control_param.MPPT_P
-		// harmonic_analyzer.result.harmonics[1],
-		// harmonic_analyzer.result.harmonics[2],
-		// harmonic_analyzer.result.harmonics[3],
-		// harmonic_analyzer.result.harmonics[4],
-		// harmonic_analyzer.result.harmonics[5]
-		
+//      sensor_data.BAT_V,
+//      sensor_data.BAT_I,
+//		
+//      sensor_data.PV_V,
+//      sensor_data.PV_I
+//		//      sensor_data.DC_TEMP,
+////      sensor_data.AC_TEMP,
+//		// control_param.MPPT_V_set,
+////      mppt_output_v,
+////			control_param.MPPT_V_set,
+////			bat_output_v,
+//			// (float)state_machine.current_state,
+////			control_param.BUS_V_set,
+////			bat_output_i,
+//			// harmonic_analyzer.result.THD,
+//      // control_param.SOC,
 
-    );
+//      // control_param.MPPT_P
+//		// harmonic_analyzer.result.harmonics[1],
+//		// harmonic_analyzer.result.harmonics[2],
+//		// harmonic_analyzer.result.harmonics[3],
+//		// harmonic_analyzer.result.harmonics[4],
+//		// harmonic_analyzer.result.harmonics[5]
+////		(float)AD1_Buf[ADC1_BUS_V],
+////    (float)(int16_t)AD1_Buf[ADC1_IL],
+////    (float)(int16_t)AD1_Buf[ADC1_UO],
+////    (float)(int16_t)AD1_Buf[ADC1_UG],
+////    (float)AD2_Buf[ADC2_BAT_V],
+////    (float)(int16_t)AD2_Buf[ADC2_BAT_I],
+////    (float)AD3_Buf[ADC3_PV_V],
+////    (float)AD3_Buf[ADC3_PV_I]
+//      
+
+//    );
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */

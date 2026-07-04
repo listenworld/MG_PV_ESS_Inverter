@@ -63,7 +63,6 @@ void CTRL_Init(void)
 
 	state_machine.flag_t.data_ui_flag = 0;	//默认不显示数据界面	
 	state_machine.flag_t.auto_dispatch_en = 0;	//默认手动模式
-	state_machine.flag_t.start_fan_flag = 0;	//默认不启动风扇	
 	state_machine.flag_t.FFT_en = 0;		//默认禁用FFT分析
 
 	/*-------------------------------------逆变器参数-------------------------------------*/	
@@ -76,7 +75,7 @@ void CTRL_Init(void)
 	PI_Position_Init(&pi_bat_v, 1.0f, 1.0f,0.00005f, BAT_CURRENT_MIN, BAT_CURRENT_MAX,BAT_CURRENT_MIN, BAT_CURRENT_MAX);
 	PI_Position_Init(&pi_bat_i, 0.0055f, 7.0f,0.00005f, 0.0f, 0.95f,BAT_DUTY_MIN, BAT_DUTY_MAX);
 		
-	LPF_1st_Init(&lpf_1st_BAT_I,5.0f,0.00005f,0);
+	LPF_1st_Init(&lpf_1st_BAT_I,2.0f,0.00005f,0);
 
 
 	/*-------------------------------------MPPT参数-------------------------------------*/			
