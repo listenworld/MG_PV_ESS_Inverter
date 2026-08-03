@@ -345,8 +345,8 @@ void Inverter_Sync_Loop_20kHz(void)
 	
 	// 并网电压参考值	
 	vsg.qv.Uref_rms = rms_UG.RMS_Value;
-	if(vsg.qv.Uref_rms >= 26)vsg.qv.Uref_rms =26;
-	else if(vsg.qv.Uref_rms <= 22)vsg.qv.Uref_rms = 22;
+	if(vsg.qv.Uref_rms >= 29)vsg.qv.Uref_rms =29;
+	else if(vsg.qv.Uref_rms <= 21)vsg.qv.Uref_rms = 21;
 	
 	// 并网频率参考值	
 	vsg.pf.wn = sogi_pll_UG.w;
@@ -384,6 +384,8 @@ void Inverter_Run_Loop_20kHz(void)
     RMS_Cal(&rms_UO, (int16_t)AD1_Buf[ADC1_UO]);
 
 	vsg.pf.wn = sogi_pll_UG.w;
+//	if(vsg.pf.wn >= 2*PI*50.5f)vsg.pf.wn = 2*PI*50.5f;
+//	else if(vsg.pf.wn <= 2*PI*49.5f)vsg.pf.wn = 2*PI*49.5f;
 
 	float ref_E = VSG_Update(&vsg,rms_UO.RMS_Value,control_param.Pref,control_param.Qref,pq.state.P,pq.state.Q,0);	
 

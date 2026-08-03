@@ -222,15 +222,17 @@ int main(void)
       Harmonic_Analyzer_execute(&harmonic_analyzer);  
     } 
 //    Vofa_JustFloat_Send(
-//      sensor_data.BUS_V,
-//      sensor_data.IL,
-//      sensor_data.UO,
-//      sensor_data.UG,
-//      sensor_data.BAT_V,
-//      sensor_data.BAT_I,
-//		
-//      sensor_data.PV_V,
-//      sensor_data.PV_I
+////      sensor_data.BUS_V,
+////      sensor_data.IL,
+////      sensor_data.UO,
+////      sensor_data.UG,
+//////			vsg.pf.wn,
+//////			pq.state.Q
+////      sensor_data.BAT_V,
+////      sensor_data.BAT_I,
+////		
+////      sensor_data.PV_V,
+////      sensor_data.PV_I
 //		//      sensor_data.DC_TEMP,
 ////      sensor_data.AC_TEMP,
 //		// control_param.MPPT_V_set,
@@ -249,14 +251,14 @@ int main(void)
 //		// harmonic_analyzer.result.harmonics[3],
 //		// harmonic_analyzer.result.harmonics[4],
 //		// harmonic_analyzer.result.harmonics[5]
-////		(float)AD1_Buf[ADC1_BUS_V],
-////    (float)(int16_t)AD1_Buf[ADC1_IL],
-////    (float)(int16_t)AD1_Buf[ADC1_UO],
-////    (float)(int16_t)AD1_Buf[ADC1_UG],
-////    (float)AD2_Buf[ADC2_BAT_V],
-////    (float)(int16_t)AD2_Buf[ADC2_BAT_I],
-////    (float)AD3_Buf[ADC3_PV_V],
-////    (float)AD3_Buf[ADC3_PV_I]
+//		(float)AD1_Buf[ADC1_BUS_V],
+//    (float)(int16_t)AD1_Buf[ADC1_IL],
+//    (float)(int16_t)AD1_Buf[ADC1_UO],
+//    (float)(int16_t)AD1_Buf[ADC1_UG],
+//    (float)AD2_Buf[ADC2_BAT_V],
+//    (float)(int16_t)AD2_Buf[ADC2_BAT_I],
+//    (float)AD3_Buf[ADC3_PV_V],
+//    (float)AD3_Buf[ADC3_PV_I]
 //      
 
 //    );
@@ -342,6 +344,14 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 
         sensor_data.DC_TEMP = adc_to_temperature(AD2_Buf[ADC2_DC_TEMP]);
         sensor_data.AC_TEMP = adc_to_temperature(AD2_Buf[ADC2_AC_TEMP]);
+
+		    if(state_machine.flag_t.BUS_V_is_stable_flag == 1 && state_machine.flag_t.PV_start_flag == 1)//母线电压稳定且光伏电压大于10V且光伏启动标志位为1 
+        {
+						HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TD1OEN | HRTIM_OENR_TD2OEN; //重新使能输出--光伏
+          	MPPT_REF_Loop_2Hz();		//更新MPPT参考电压
+
+        }	
+        
     		cnt_100ms = 0;	
     }
 
@@ -358,12 +368,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
           }
         } 
 
-		    if(state_machine.flag_t.BUS_V_is_stable_flag == 1 && state_machine.flag_t.PV_start_flag == 1)//母线电压稳定且光伏电压大于10V且光伏启动标志位为1 
-        {
-						HRTIM1->sCommonRegs.OENR |=HRTIM_OENR_TD1OEN | HRTIM_OENR_TD2OEN; //重新使能输出--光伏
-          	MPPT_REF_Loop_2Hz();		//更新MPPT参考电压
 
-        }	
     		cnt_500ms = 0;	
     	}
   	}

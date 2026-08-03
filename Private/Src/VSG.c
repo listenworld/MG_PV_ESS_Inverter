@@ -83,9 +83,9 @@ float VSG_Q_V_Updata(VSG_t *vsg ,float Qref,float Qe,float Uo_rms)
 
     vsg->qv.E = vsg->qv.E_Inte;
 
-    if (vsg->qv.E >43)
+    if (vsg->qv.E >50)
     {
-        vsg->qv.E = 43;
+        vsg->qv.E = 50;
     }
     else if (vsg->qv.E < 0)
     {
