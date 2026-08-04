@@ -21,7 +21,10 @@ CCMRAM PI_Position_t pi_bat_i;
 
 LPF_1st lpf_1st_BAT_I;
 
+//MPPT相关
 CCMRAM PI_Position_t pi_mppt_v;
+MVF mvf_v;
+MVF mvf_i;
 
 // BMS 相关全局变量-----------------
 CCMRAM static float battery_soc = 50.0f;          // 当前 SOC（%）
@@ -82,7 +85,9 @@ void CTRL_Init(void)
 	/* 初始化MPPT控制参数 */
 	PI_Position_Init(&pi_mppt_v, 0.01f, 1.1f,0.00005f, 0.0f, 0.95f,MPPT_DUTY_MIN, MPPT_DUTY_MAX);	
 
-
+	Moving_filter_init(&mvf_v,8);
+	Moving_filter_init(&mvf_i,8);
+	
 	
 	
 
@@ -543,11 +548,11 @@ void ADC2_to_value(void)
 void ADC3_to_value(void)
 {
 	// ADC3通道: 光伏电压、光伏电流
-	sensor_data.PV_V = (float)AD3_Buf[ADC3_PV_V] * 0.000805664f * PV_V_coefficient;  					// 光伏电压
-	sensor_data.PV_I = (float)AD3_Buf[ADC3_PV_I] * 0.000805664f * PV_I_coefficient;  					// 光伏电流	
+	sensor_data.PV_V = (float)Moving_filter_update(&mvf_v,AD3_Buf[ADC3_PV_V]) * 0.000805664f * PV_V_coefficient;  					// 光伏电压
+	sensor_data.PV_I = (float)Moving_filter_update(&mvf_i,AD3_Buf[ADC3_PV_I]) * 0.000805664f * PV_I_coefficient;  					// 光伏电流	
+	
 	
 }
-
 
 
 
@@ -568,14 +573,14 @@ void Set_Fault_Threshold(uint8_t type, float threshold)
 		}
 		case ADC1_IL: //电感电流过流
 		{
-			uint32_t dac_value = (uint32_t)(threshold / IL_coefficient / 3.3f * 4096.0f) + 2045;
+			uint32_t dac_value = (uint32_t)(threshold / IL_coefficient / 3.3f * 4096.0f) + 2049;
 			dac_value = dac_value > 4095 ? 4095 : dac_value;
 		    HAL_DAC_SetValue(&hdac3, DAC_CHANNEL_1, DAC_ALIGN_12B_R, dac_value);	
 			break;
 		}
 		case ADC2_BAT_I: //电池电流过流
 		{
-			uint32_t dac_value = (uint32_t)(threshold / BAT_I_coefficient / 3.3f * 4096.0f) + 2043;
+			uint32_t dac_value = (uint32_t)(threshold / BAT_I_coefficient / 3.3f * 4096.0f) + 2054;
 			dac_value = dac_value > 4095 ? 4095 : dac_value;
 		    HAL_DAC_SetValue(&hdac1, DAC_CHANNEL_2, DAC_ALIGN_12B_R, dac_value);	
 			break;
